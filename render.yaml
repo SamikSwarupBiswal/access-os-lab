@@ -15,7 +15,7 @@ services:
       - key: MONGODB_DATABASE
         value: access_os
       - key: CLIENT_ORIGINS
-        value: "null"
+        value: "https://access-os-lab-student.netlify.app,null"
       - key: JWT_SECRET
         generateValue: true
       - key: MONGODB_URI
