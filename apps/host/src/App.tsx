@@ -6,6 +6,7 @@ function Dashboard() {
   const host = useProfessorSession();
   const [professorName, setProfessorName] = useState("Prof. ");
   const [accessCode, setAccessCode] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
   const studentUrl =
     (import.meta.env.VITE_STUDENT_APP_URL as string | undefined) ??
     "https://access-os-lab-student.netlify.app";
@@ -28,9 +29,15 @@ function Dashboard() {
         </section>
         <form
           className="auth-card"
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
-            void host.signIn(professorName, accessCode);
+            if (signingIn) return;
+            setSigningIn(true);
+            try {
+              await host.signIn(professorName, accessCode);
+            } finally {
+              setSigningIn(false);
+            }
           }}
         >
           <span className="eyebrow">SECURE SIGN IN</span>
@@ -60,7 +67,9 @@ function Dashboard() {
               autoComplete="current-password"
             />
           </label>
-          <button className="primary">Sign in</button>
+          <button className="primary" disabled={signingIn}>
+            {signingIn ? "Signing in\u2026" : "Sign in"}
+          </button>
         </form>
         {host.notice && <div className="notice-banner">{host.notice}</div>}
         {host.error && <div className="error-banner">{host.error}</div>}
