@@ -7,7 +7,8 @@ function Dashboard() {
   const [professorName, setProfessorName] = useState("Prof. ");
   const [accessCode, setAccessCode] = useState("");
   const studentUrl =
-    (import.meta.env.VITE_STUDENT_APP_URL as string | undefined) ?? "https://your-site.netlify.app";
+    (import.meta.env.VITE_STUDENT_APP_URL as string | undefined) ??
+    "https://access-os-lab-student.netlify.app";
 
   if (host.loading) {
     return <main className="center-screen"><div className="loader" />Starting secure host…</main>;

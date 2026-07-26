@@ -1,12 +1,11 @@
 const configuredUrl = import.meta.env.VITE_API_URL as string | undefined;
+const productionApiUrl = "https://access-os-lab-server-0ncv.onrender.com";
 
 export const apiBaseUrl =
   configuredUrl?.replace(/\/$/, "") ??
-  (import.meta.env.DEV ? "http://localhost:8080" : "");
+  (import.meta.env.DEV ? "http://localhost:8080" : productionApiUrl);
 
-export const configurationError = apiBaseUrl
-  ? null
-  : "VITE_API_URL is not configured for this professor build.";
+export const configurationError = null;
 
 export async function apiFetch<T>(
   path: string,

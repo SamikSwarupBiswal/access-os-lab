@@ -1,6 +1,6 @@
 {
   "name": "@access-os/host",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Professor host for the Access OS classroom remote-control system",
   "author": "Access OS Lab",
   "private": true,
