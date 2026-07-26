@@ -111,6 +111,7 @@ export function createApplication(httpServer: HttpServer): {
   hub: RealtimeHub;
 } {
   const app = express();
+  httpServer.on("request", app);
   const hub = new RealtimeHub(httpServer);
 
   app.disable("x-powered-by");
