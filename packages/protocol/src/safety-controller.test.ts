@@ -26,6 +26,22 @@ describe("GrantSafetyController", () => {
     expect(controller.canInject()).toBe(true);
   });
 
+  it("resumes immediately when the professor explicitly clicks Resume", () => {
+    const controller = new GrantSafetyController();
+    controller.start("grant", "student");
+    controller.pauseManual();
+    controller.onLocalInput(1000);
+
+    controller.resumeExplicitly();
+
+    expect(controller.canInject()).toBe(true);
+    expect(controller.snapshot().pauseReasons).toEqual([]);
+    expect(controller.snapshot().lastLocalInputAt).toBeNull();
+
+    controller.onLocalInput(1001);
+    expect(controller.canInject()).toBe(false);
+  });
+
   it("releases input when a controller is replaced or stopped", () => {
     const controller = new GrantSafetyController();
     controller.start("one", "student-one");

@@ -56,6 +56,13 @@ export class GrantSafetyController {
     return [{ type: "stateChanged", snapshot: this.snapshot() }];
   }
 
+  resumeExplicitly(): SafetyEffect[] {
+    if (!this.grantId || this.stopped || this.reasons.size === 0) return [];
+    this.reasons.clear();
+    this.lastLocalInputAt = null;
+    return [{ type: "stateChanged", snapshot: this.snapshot() }];
+  }
+
   tick(now: number): SafetyEffect[] {
     if (!this.clearQuietLocalOverride(now)) return [];
     return [{ type: "stateChanged", snapshot: this.snapshot() }];

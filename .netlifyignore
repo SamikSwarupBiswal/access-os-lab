@@ -1,0 +1,8 @@
+node_modules/
+**/node_modules/
+apps/host/release/
+native/AccessOS.InputBridge/bin/
+native/AccessOS.InputBridge/obj/
+native/AccessOS.InputBridge/publish/
+.netlify/
+.netlify-deploy-*/

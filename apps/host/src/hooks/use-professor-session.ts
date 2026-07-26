@@ -404,7 +404,7 @@ export function useProfessorSession() {
   }, [publishGrantState, releaseInput]);
 
   const resume = useCallback(async () => {
-    safety.current.resumeManual(performance.now());
+    safety.current.resumeExplicitly();
     setSafetySnapshot(safety.current.snapshot());
     if (safety.current.canInject()) await publishGrantState("resume");
   }, [publishGrantState]);
