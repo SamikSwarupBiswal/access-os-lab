@@ -16,6 +16,7 @@ const bridge = new InputBridge();
 let dashboard: BrowserWindow | null = null;
 let overlay: BrowserWindow | null = null;
 let pendingAuthUrl: string | null = null;
+let quitting = false;
 
 function rendererUrl(query = ""): string {
   const dev = process.env.VITE_DEV_SERVER_URL;
@@ -39,13 +40,17 @@ function createDashboard(): void {
     backgroundColor: "#08110f",
     title: "Access OS Professor",
     webPreferences: {
-      preload: join(directory, "preload.js"),
+      preload: join(directory, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true
     }
   });
   void dashboard.loadURL(rendererUrl());
+  dashboard.on("closed", () => {
+    dashboard = null;
+    if (!quitting) app.quit();
+  });
   dashboard.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) void shell.openExternal(url);
     return { action: "deny" };
@@ -76,7 +81,7 @@ function createOverlay(): void {
     show: false,
     focusable: true,
     webPreferences: {
-      preload: join(directory, "preload.js"),
+      preload: join(directory, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true
@@ -84,6 +89,9 @@ function createOverlay(): void {
   });
   overlay.setAlwaysOnTop(true, "screen-saver");
   void overlay.loadURL(rendererUrl("?overlay=1"));
+  overlay.on("closed", () => {
+    overlay = null;
+  });
 }
 
 function handleDeepLink(url: string): void {
@@ -110,13 +118,22 @@ if (!app.requestSingleInstanceLock()) {
     );
     createDashboard();
     createOverlay();
-    bridge.start();
     bridge.on("localInput", (message) => {
-      dashboard?.webContents.send("bridge:local-input", {
+      if (
+        quitting ||
+        !dashboard ||
+        dashboard.isDestroyed() ||
+        dashboard.webContents.isDestroyed()
+      ) return;
+      dashboard.webContents.send("bridge:local-input", {
         device: message.device,
         at: message.at
       });
     });
+    bridge.on("bridgeError", (error) => {
+      console.error("Input bridge error:", error);
+    });
+    bridge.start();
   });
 
   app.on("open-url", (event, url) => {
@@ -124,7 +141,10 @@ if (!app.requestSingleInstanceLock()) {
     handleDeepLink(url);
   });
 
-  app.on("before-quit", () => bridge.stop());
+  app.on("before-quit", () => {
+    quitting = true;
+    bridge.stop();
+  });
   app.on("window-all-closed", () => app.quit());
 }
 

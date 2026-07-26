@@ -4,19 +4,15 @@ import { EventEmitter } from "node:events";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-
-interface BridgeMessage {
-  type: "ready" | "localInput" | "error";
-  device?: "mouse" | "keyboard";
-  at?: number;
-  message?: string;
-}
+import { parseBridgeMessage } from "./bridge-protocol.js";
 
 export class InputBridge extends EventEmitter {
   private process: ChildProcessWithoutNullStreams | null = null;
+  private stopping = false;
 
   start(): void {
     if (process.platform !== "win32" || this.process) return;
+    this.stopping = false;
     const packaged = join(process.resourcesPath, "input-bridge", "AccessOS.InputBridge.exe");
     const project = resolve(
       app.getAppPath(),
@@ -34,18 +30,38 @@ export class InputBridge extends EventEmitter {
     });
     const lines = createInterface({ input: this.process.stdout });
     lines.on("line", (line) => {
+      if (this.stopping) return;
+      let message;
       try {
-        const message = JSON.parse(line) as BridgeMessage;
-        this.emit(message.type, message);
-      } catch {
-        this.emit("error", new Error(`Invalid input bridge output: ${line}`));
+        message = parseBridgeMessage(line);
+      } catch (cause) {
+        this.emit(
+          "bridgeError",
+          new Error(
+            `Invalid input bridge output: ${line}`,
+            { cause }
+          )
+        );
+        return;
       }
+      if (message.type === "error") {
+        this.emit("bridgeError", new Error(message.message));
+        return;
+      }
+      this.emit(message.type, message);
     });
     this.process.stderr.on("data", (chunk) => {
-      this.emit("error", new Error(chunk.toString()));
+      if (!this.stopping) this.emit("bridgeError", new Error(chunk.toString()));
+    });
+    this.process.stdin.on("error", (cause) => {
+      if (!this.stopping) this.emit("bridgeError", cause);
+    });
+    this.process.on("error", (cause) => {
+      if (!this.stopping) this.emit("bridgeError", cause);
     });
     this.process.on("exit", (code) => {
       this.process = null;
+      this.stopping = false;
       this.emit("exit", code);
     });
   }
@@ -60,12 +76,13 @@ export class InputBridge extends EventEmitter {
   }
 
   stop(): void {
-    if (!this.process) return;
+    if (!this.process || this.stopping) return;
+    this.stopping = true;
     this.releaseAll();
     this.send({ type: "shutdown" });
     const child = this.process;
     setTimeout(() => {
-      if (!child.killed) child.kill();
+      if (!child.killed && child.exitCode === null) child.kill();
     }, 750).unref();
   }
 }
