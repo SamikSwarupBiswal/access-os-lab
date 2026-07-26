@@ -85,7 +85,7 @@ export default function App() {
               <input
                 value={firstName}
                 onChange={(event) => setFirstName(event.target.value.slice(0, 30))}
-                placeholder="Samik"
+                placeholder="Enter your first name"
                 autoComplete="given-name"
                 required
               />
