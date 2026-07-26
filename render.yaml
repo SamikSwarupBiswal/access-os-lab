@@ -22,7 +22,5 @@ services:
         sync: false
       - key: PUBLIC_API_URL
         sync: false
-      - key: PROFESSOR_EMAIL_ALLOWLIST
-        sync: false
       - key: PROFESSOR_ACCESS_CODE
         sync: false

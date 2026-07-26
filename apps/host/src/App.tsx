@@ -4,7 +4,7 @@ import { useProfessorSession } from "./hooks/use-professor-session";
 
 function Dashboard() {
   const host = useProfessorSession();
-  const [email, setEmail] = useState("");
+  const [professorName, setProfessorName] = useState("Prof. ");
   const [accessCode, setAccessCode] = useState("");
   const studentUrl =
     (import.meta.env.VITE_STUDENT_APP_URL as string | undefined) ?? "https://your-site.netlify.app";
@@ -29,19 +29,21 @@ function Dashboard() {
           className="auth-card"
           onSubmit={(event) => {
             event.preventDefault();
-            void host.signIn(email, accessCode);
+            void host.signIn(professorName, accessCode);
           }}
         >
           <span className="eyebrow">SECURE SIGN IN</span>
           <h2>Professor access</h2>
           <p>Enter the private access code supplied by the lab administrator.</p>
           <label>
-            Email address
+            Professor name
             <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="professor@college.edu"
+              type="text"
+              value={professorName}
+              onChange={(event) => setProfessorName(event.target.value.slice(0, 80))}
+              placeholder="Prof. Sharma"
+              autoComplete="name"
+              minLength={2}
               required
             />
           </label>

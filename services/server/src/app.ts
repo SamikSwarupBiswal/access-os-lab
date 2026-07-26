@@ -14,7 +14,12 @@ import {
   signStudentToken,
   type AuthenticatedRequest
 } from "./auth.js";
-import { clientOrigins, config, professorAllowlist } from "./config.js";
+import {
+  clientOrigins,
+  config,
+  professorAllowlist,
+  professorNameAllowlist
+} from "./config.js";
 import { collections, mongo } from "./database.js";
 import { sendMagicLink } from "./mailer.js";
 import { LoginAttemptLimiter } from "./login-limiter.js";
@@ -31,6 +36,11 @@ import {
 } from "./serializers.js";
 import { RealtimeHub } from "./socket-hub.js";
 import { makeRoomCode } from "./room-code.js";
+import {
+  cleanProfessorName,
+  legacyProfessorName,
+  professorNameKey
+} from "./professor-name.js";
 
 const REQUEST_WINDOW_MS = 60_000;
 const loginLimiter = new LoginAttemptLimiter();
@@ -136,18 +146,22 @@ export function createApplication(httpServer: HttpServer): {
     asyncRoute(async (request, response) => {
       const body = z
         .object({
-          email: z.string().email().max(254),
+          name: z.string().trim().min(2).max(80),
           accessCode: z.string().min(1).max(128)
         })
         .parse(request.body);
       if (!config.PROFESSOR_ACCESS_CODE) {
         throw new HttpError(503, "Professor access-code sign-in is not configured");
       }
-      const email = body.email.trim().toLowerCase();
-      if (professorAllowlist.size > 0 && !professorAllowlist.has(email)) {
-        throw new HttpError(403, "This email is not approved to host classes");
+      const name = cleanProfessorName(body.name);
+      const nameLower = professorNameKey(name);
+      if (
+        professorNameAllowlist.size > 0 &&
+        !professorNameAllowlist.has(nameLower)
+      ) {
+        throw new HttpError(403, "This professor name is not approved to host classes");
       }
-      const limiterKey = `${request.ip ?? "unknown"}:${email}`;
+      const limiterKey = `${request.ip ?? "unknown"}:${nameLower}`;
       if (!loginLimiter.canAttempt(limiterKey)) {
         response
           .status(429)
@@ -161,22 +175,39 @@ export function createApplication(httpServer: HttpServer): {
         expected.length === supplied.length && timingSafeEqual(expected, supplied);
       if (!valid) {
         loginLimiter.recordFailure(limiterKey);
-        throw new HttpError(401, "Email or professor access code is incorrect");
+        throw new HttpError(401, "Professor name or access code is incorrect");
       }
       loginLimiter.clear(limiterKey);
       const now = new Date();
-      const professor = await collections.professors.findOneAndUpdate(
-        { email },
+      let professor = await collections.professors.findOne({ nameLower });
+      if (!professor) {
+        const legacyProfessor = await collections.professors.findOne({
+          nameLower: { $exists: false }
+        });
+        if (legacyProfessor) {
+          professor = await collections.professors.findOneAndUpdate(
+            { _id: legacyProfessor._id, nameLower: { $exists: false } },
+            { $set: { name, nameLower, lastLoginAt: now } },
+            { returnDocument: "after" }
+          );
+        }
+      }
+      professor ??= await collections.professors.findOneAndUpdate(
+        { nameLower },
         {
-          $set: { lastLoginAt: now },
-          $setOnInsert: { _id: new ObjectId(), createdAt: now }
+          $set: { name, lastLoginAt: now },
+          $setOnInsert: { _id: new ObjectId(), nameLower, createdAt: now }
         },
         { upsert: true, returnDocument: "after" }
       );
       if (!professor) throw new HttpError(500, "Could not create professor account");
       response.json({
-        token: signProfessorToken(professor._id.toHexString(), professor.email),
-        user: { id: professor._id.toHexString(), email: professor.email }
+        token: signProfessorToken(
+          professor._id.toHexString(),
+          professor.name,
+          professor.email
+        ),
+        user: { id: professor._id.toHexString(), name: professor.name }
       });
     })
   );
@@ -251,15 +282,31 @@ export function createApplication(httpServer: HttpServer): {
       const professor = await collections.professors.findOneAndUpdate(
         { email: magic.email },
         {
-          $set: { lastLoginAt: now },
-          $setOnInsert: { _id: new ObjectId(), createdAt: now }
+          $set: {
+            name: legacyProfessorName(magic.email),
+            nameLower: professorNameKey(legacyProfessorName(magic.email)),
+            lastLoginAt: now
+          },
+          $setOnInsert: {
+            _id: new ObjectId(),
+            email: magic.email,
+            createdAt: now
+          }
         },
         { upsert: true, returnDocument: "after" }
       );
       if (!professor) throw new HttpError(500, "Could not create professor account");
       response.json({
-        token: signProfessorToken(professor._id.toHexString(), professor.email),
-        user: { id: professor._id.toHexString(), email: professor.email }
+        token: signProfessorToken(
+          professor._id.toHexString(),
+          professor.name,
+          professor.email
+        ),
+        user: {
+          id: professor._id.toHexString(),
+          name: professor.name,
+          email: professor.email
+        }
       });
     })
   );

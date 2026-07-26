@@ -2,7 +2,9 @@ import type { ObjectId } from "mongodb";
 
 export interface ProfessorDocument {
   _id: ObjectId;
-  email: string;
+  name: string;
+  nameLower: string;
+  email?: string;
   createdAt: Date;
   lastLoginAt: Date;
 }

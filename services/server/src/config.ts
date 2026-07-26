@@ -19,6 +19,7 @@ const schema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().default("Access OS <no-reply@localhost>"),
   PROFESSOR_EMAIL_ALLOWLIST: z.string().optional(),
+  PROFESSOR_NAME_ALLOWLIST: z.string().optional(),
   PROFESSOR_ACCESS_CODE: z.string().min(8).max(128).optional()
 });
 
@@ -31,5 +32,13 @@ export const professorAllowlist = new Set(
   (config.PROFESSOR_EMAIL_ALLOWLIST ?? "")
     .split(",")
     .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+);
+export const professorNameAllowlist = new Set(
+  (config.PROFESSOR_NAME_ALLOWLIST ?? "")
+    .split(",")
+    .map((name) =>
+      name.trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US")
+    )
     .filter(Boolean)
 );

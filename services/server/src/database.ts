@@ -44,8 +44,20 @@ export async function connectDatabase(): Promise<void> {
     signals: database.collection("webrtc_signals"),
     audits: database.collection("audit_events")
   };
+  await collections.professors.createIndex(
+    { nameLower: 1 },
+    {
+      unique: true,
+      partialFilterExpression: { nameLower: { $type: "string" } }
+    }
+  );
+  const professorIndexes = await collections.professors.indexes();
+  const legacyEmailIndex = professorIndexes.find((index) => index.name === "email_1");
+  if (legacyEmailIndex && !legacyEmailIndex.sparse) {
+    await collections.professors.dropIndex("email_1");
+  }
   await Promise.all([
-    collections.professors.createIndex({ email: 1 }, { unique: true }),
+    collections.professors.createIndex({ email: 1 }, { unique: true, sparse: true }),
     collections.magicTokens.createIndex({ tokenHash: 1 }, { unique: true }),
     collections.magicTokens.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     collections.sessions.createIndex(

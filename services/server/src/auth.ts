@@ -6,6 +6,7 @@ import { config } from "./config.js";
 export interface AccessClaims extends jwt.JwtPayload {
   sub: string;
   role: "professor" | "student";
+  name?: string;
   email?: string;
   sessionId?: string;
   participantId?: string;
@@ -15,8 +16,12 @@ export interface AuthenticatedRequest extends Request {
   access?: AccessClaims;
 }
 
-export function signProfessorToken(professorId: string, email: string): string {
-  return jwt.sign({ role: "professor", email }, config.JWT_SECRET, {
+export function signProfessorToken(
+  professorId: string,
+  name: string,
+  email?: string
+): string {
+  return jwt.sign({ role: "professor", name, ...(email ? { email } : {}) }, config.JWT_SECRET, {
     subject: professorId,
     expiresIn: "12h",
     issuer: "access-os"

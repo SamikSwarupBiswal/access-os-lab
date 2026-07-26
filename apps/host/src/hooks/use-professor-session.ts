@@ -17,7 +17,7 @@ import { InputValidator } from "../lib/input-validator";
 
 interface Professor {
   id: string;
-  email: string;
+  name: string;
 }
 
 interface PendingRequest {
@@ -462,15 +462,15 @@ export function useProfessorSession() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const signIn = useCallback(async (email: string, accessCode: string) => {
+  const signIn = useCallback(async (name: string, accessCode: string) => {
     setError(null);
     setNotice(null);
     try {
       const result = await apiFetch<{ token: string; user: Professor }>(
         "/auth/access-code",
         {
-        method: "POST",
-          body: JSON.stringify({ email, accessCode })
+          method: "POST",
+          body: JSON.stringify({ name, accessCode })
         }
       );
       token.current = result.token;

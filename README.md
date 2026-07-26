@@ -33,9 +33,10 @@ to a Node/Docker host that supports WebSockets; Netlify Functions cannot host th
 connection.
 
 For the free deployment path, set `PROFESSOR_ACCESS_CODE` on the API host and give
-that private code only to the professor. SMTP magic-link routes remain available when
-SMTP is configured, but the installed host signs in with the access code and does not
-require an email provider.
+that private code only to the professor. The installed host signs in with the
+professor's name and the access code, so it does not require an email provider.
+`PROFESSOR_NAME_ALLOWLIST` is optional and accepts a comma-separated list of approved
+professor names.
 
 Build both frontends with the public API URL:
 
