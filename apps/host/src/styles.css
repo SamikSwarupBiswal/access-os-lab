@@ -1,0 +1,159 @@
+:root {
+  font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+  color: #eef9f5;
+  background: #08110f;
+  --mint: #75f5c4;
+  --lime: #d9ff78;
+  --ink: #08110f;
+  --panel: #0d201c;
+  --line: rgba(192,255,234,.14);
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; min-height: 100%; }
+body { min-width: 320px; min-height: 100vh; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+.eyebrow { color: var(--mint); font: 500 10px "Cascadia Mono", Consolas, monospace; letter-spacing: .16em; }
+.primary {
+  border: 0; border-radius: 10px; padding: 14px 20px; background: var(--mint);
+  color: #052218; font-weight: 700;
+}
+.primary.compact { width: 220px; }
+.text-button { background: none; border: 0; color: #8ba39c; margin-top: 18px; }
+.error-banner {
+  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+  background: #4b181d; border: 1px solid #a04450; color: #ffdce0;
+  padding: 12px 18px; border-radius: 9px; max-width: 600px; z-index: 30;
+}
+
+.notice-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 20;
+  max-width: min(720px, calc(100vw - 40px));
+  transform: translateX(-50%);
+  border: 1px solid rgba(107, 226, 178, 0.4);
+  border-radius: 12px;
+  background: rgba(10, 40, 31, 0.96);
+  color: #c9ffe8;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+
+.auth-layout {
+  min-height: 100vh; display: grid; grid-template-columns: 1.3fr minmax(360px, .7fr);
+  align-items: center; gap: 8vw; padding: 8vh 9vw;
+  background: radial-gradient(circle at 20% 20%, #12362d 0, #08110f 46%);
+}
+.auth-intro h1 { font-size: clamp(42px, 5vw, 72px); line-height: 1; letter-spacing: -.055em; margin: 22px 0; }
+.auth-intro p { color: #98aea7; max-width: 600px; line-height: 1.7; }
+.host-logo {
+  width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--mint);
+  display: grid; place-items: center; color: var(--mint); font: 500 13px "Cascadia Mono", Consolas, monospace; margin-bottom: 34px;
+}
+.host-logo.large { width: 72px; height: 72px; font-size: 18px; margin: 0 0 30px; }
+.host-logo.small { width: 38px; height: 38px; margin: 0; }
+.auth-card {
+  padding: 36px; border: 1px solid var(--line); border-radius: 22px;
+  background: rgba(12,34,29,.92); box-shadow: 0 30px 80px rgba(0,0,0,.35);
+}
+.auth-card h2 { font-size: 30px; margin: 15px 0 8px; }
+.auth-card p { color: #8da49d; font-size: 13px; }
+.auth-card label { display: block; color: #b9ccc6; font-size: 12px; margin-top: 25px; }
+.auth-card input {
+  width: 100%; margin: 8px 0 22px; padding: 14px; border: 1px solid var(--line);
+  border-radius: 10px; background: #071713; color: white; outline: none;
+}
+.auth-card input:focus { border-color: var(--mint); }
+.auth-card .primary { width: 100%; }
+
+.center-screen {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle, #103027, #08110f 58%); color: #9db2ac; gap: 15px;
+}
+.start-screen h1 { font-size: 48px; color: white; letter-spacing: -.04em; margin: 5px 0; }
+.start-screen p { margin: 0 0 20px; }
+.loader { width: 28px; height: 28px; border: 2px solid #28443c; border-top-color: var(--mint); border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.dashboard { min-height: 100vh; background: #08110f; padding-bottom: 66px; }
+.dashboard-header {
+  height: 74px; padding: 0 34px; display: flex; align-items: center; border-bottom: 1px solid var(--line);
+}
+.brand-row { display: flex; align-items: center; gap: 12px; }
+.brand-row strong, .brand-row span { display: block; }
+.brand-row span { color: #708981; font-size: 10px; margin-top: 2px; }
+.host-health { margin-left: auto; margin-right: 18px; color: #91aaa2; font: 11px "Cascadia Mono", Consolas, monospace; }
+.host-health i { display: inline-block; width: 6px; height: 6px; background: var(--mint); border-radius: 50%; margin-right: 8px; box-shadow: 0 0 10px var(--mint); }
+.end-class { background: transparent; color: #ef9ba4; border: 1px solid rgba(239,155,164,.28); border-radius: 8px; padding: 9px 13px; }
+.room-hero {
+  padding: 38px 4vw; display: flex; align-items: end; justify-content: space-between;
+  background: linear-gradient(110deg, rgba(18,56,47,.65), rgba(8,17,15,0));
+  border-bottom: 1px solid var(--line);
+}
+.room-code { font: 500 clamp(48px, 7vw, 86px) "Cascadia Mono", Consolas, monospace; letter-spacing: .13em; color: var(--lime); margin: 7px 0; }
+.room-hero p { color: #839c94; font-size: 12px; }
+.room-hero p strong { color: #c4d7d1; }
+.room-stats { display: flex; gap: 12px; }
+.room-stats div { min-width: 105px; border-left: 1px solid var(--line); padding-left: 18px; }
+.room-stats strong, .room-stats span { display: block; }
+.room-stats strong { font: 500 25px "Cascadia Mono", Consolas, monospace; color: white; }
+.room-stats span { color: #789087; font-size: 10px; margin-top: 5px; text-transform: uppercase; }
+.dashboard-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; padding: 24px 4vw; }
+.panel { min-height: 390px; border: 1px solid var(--line); border-radius: 15px; background: #0b1b17; overflow: hidden; }
+.panel-heading { height: 55px; padding: 0 19px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.panel-heading > span:last-child { color: #82978f; font: 11px "Cascadia Mono", Consolas, monospace; }
+.status-chip { padding: 6px 9px; border: 1px solid var(--line); border-radius: 999px; }
+.status-chip.active { color: var(--mint) !important; border-color: rgba(117,245,196,.3); }
+.status-chip.paused { color: var(--lime) !important; border-color: rgba(217,255,120,.3); }
+.empty-control, .controller-detail { height: 335px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; }
+.empty-control h2, .controller-detail h2 { margin: 18px 0 8px; font-size: 24px; }
+.empty-control p, .controller-detail p { color: #80978f; line-height: 1.5; max-width: 380px; font-size: 13px; }
+.radar { width: 80px; height: 80px; border: 1px solid rgba(117,245,196,.25); border-radius: 50%; display: grid; place-items: center; }
+.radar i { width: 10px; height: 10px; background: var(--mint); border-radius: 50%; box-shadow: 0 0 30px var(--mint); animation: pulse 1.8s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 25px rgba(117,245,196,0); } }
+.avatar { width: 70px; height: 70px; display: grid; place-items: center; border-radius: 18px; background: #183e34; color: var(--mint); font-size: 28px; font-weight: 700; }
+.controller-actions { display: flex; gap: 10px; margin-top: 18px; }
+.controller-actions button, .request-row button, .toast-actions button {
+  border: 1px solid var(--line); background: #142923; color: #d3e2de; border-radius: 8px; padding: 9px 13px; font-size: 11px;
+}
+button.allow { background: var(--mint); color: #06241a; border-color: transparent; font-weight: 700; }
+button.danger { color: #ffb3bb; border-color: rgba(255,130,143,.25); }
+.request-list { padding: 10px; max-height: 335px; overflow: auto; }
+.request-row { display: grid; grid-template-columns: 38px 1fr auto auto auto; gap: 8px; align-items: center; padding: 10px; border-bottom: 1px solid rgba(192,255,234,.07); }
+.request-row strong, .request-row span { display: block; }
+.request-row span { color: #6e867e; font-size: 10px; margin-top: 3px; }
+.mini-avatar { width: 34px; height: 34px; border-radius: 9px; background: #15372f; color: var(--mint); display: grid; place-items: center; font-weight: 700; }
+.icon-button { padding-inline: 10px !important; }
+.empty-list { padding: 80px 40px; text-align: center; color: #647a73; line-height: 1.6; font-size: 13px; }
+.safety-footer {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 48px; background: #d9ff78; color: #13230a;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 4vw;
+}
+.safety-footer span { font: 500 9px "Cascadia Mono", Consolas, monospace; letter-spacing: .11em; }
+.safety-footer strong { font-size: 11px; }
+
+body:has(.overlay-stack) { background: transparent; min-height: 0; overflow: hidden; }
+.overlay-stack { display: flex; flex-direction: column; gap: 10px; width: 366px; padding: 2px; }
+.control-toast, .request-toast {
+  position: relative; border-radius: 14px; padding: 16px; color: #edf9f5;
+  background: rgba(9,27,23,.97); border: 1px solid rgba(176,255,228,.2);
+  box-shadow: 0 18px 40px rgba(0,0,0,.4);
+}
+.toast-head { display: flex; gap: 12px; align-items: center; }
+.toast-head small, .request-toast small { display: block; color: #75f5c4; font: 500 8px "Cascadia Mono", Consolas, monospace; letter-spacing: .14em; margin-bottom: 4px; }
+.toast-head strong, .request-toast strong { display: block; font-size: 17px; }
+.request-toast > span { display: block; color: #849b93; font-size: 11px; margin: 4px 0 12px; }
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: #75f5c4; box-shadow: 0 0 14px #75f5c4; }
+.live-dot.paused { background: #d9ff78; box-shadow: 0 0 14px #d9ff78; }
+.live-dot.connecting { background: #f6c86f; box-shadow: 0 0 14px #f6c86f; }
+.toast-actions { display: flex; gap: 8px; margin-top: 13px; }
+.toast-actions button { flex: 1; }
+.toast-close { position: absolute; top: 10px; right: 11px; border: 0; background: transparent; color: #80968e; font-size: 18px; }
+
+@media (max-width: 980px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .auth-layout { grid-template-columns: 1fr; }
+  .room-stats { display: none; }
+}

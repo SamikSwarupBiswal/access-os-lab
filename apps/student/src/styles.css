@@ -1,0 +1,136 @@
+:root {
+  font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+  color: #edf8f5;
+  background: #06110f;
+  font-synthesis: none;
+  --mint: #76f6c5;
+  --lime: #d7ff73;
+  --panel: rgba(13, 35, 31, 0.88);
+  --line: rgba(180, 255, 230, 0.15);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; overflow-x: hidden; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(118, 246, 197, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(118, 246, 197, 0.025) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: linear-gradient(to bottom, black, transparent 80%);
+}
+
+.shell { min-height: 100vh; position: relative; }
+.topbar {
+  height: 78px;
+  padding: 0 5vw;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(6, 17, 15, 0.72);
+  backdrop-filter: blur(16px);
+}
+.brand-mark {
+  width: 38px; height: 38px; display: grid; place-items: center;
+  border: 1px solid var(--mint); color: var(--mint); border-radius: 10px;
+  font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; font-weight: 500;
+}
+.topbar strong { display: block; letter-spacing: -0.02em; }
+.topbar span { display: block; color: #88a49c; font-size: 11px; margin-top: 2px; }
+.network-pill {
+  margin-left: auto; border: 1px solid var(--line); background: rgba(9, 28, 24, 0.8);
+  border-radius: 999px; padding: 9px 14px; color: #b9cec8; font: 12px "Cascadia Mono", Consolas, monospace;
+  display: flex; gap: 8px; align-items: center;
+}
+.network-pill i { width: 6px; height: 6px; background: var(--mint); border-radius: 50%; box-shadow: 0 0 12px var(--mint); }
+
+.join-layout {
+  min-height: calc(100vh - 78px);
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, 470px);
+  align-items: center; gap: 7vw; padding: 7vh 9vw 10vh;
+}
+.hero-copy h1, .request-layout h1 {
+  font-size: clamp(42px, 6vw, 82px); line-height: 0.98; letter-spacing: -0.06em;
+  margin: 18px 0 24px; max-width: 850px;
+}
+.hero-copy p, .request-layout p {
+  color: #9db4ad; font-size: 17px; line-height: 1.75; max-width: 620px;
+}
+.eyebrow, .step { color: var(--mint); font: 500 11px "Cascadia Mono", Consolas, monospace; letter-spacing: 0.16em; text-transform: uppercase; }
+.assurance-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 36px; }
+.assurance-row span { border: 1px solid var(--line); border-radius: 999px; padding: 9px 13px; color: #a9c1ba; font-size: 12px; }
+
+.join-card {
+  background: linear-gradient(150deg, rgba(16, 47, 40, 0.96), rgba(8, 25, 21, 0.96));
+  border: 1px solid rgba(118, 246, 197, 0.22); border-radius: 24px; padding: 34px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px rgba(255,255,255,.04);
+}
+.join-card label { display: block; color: #bcd0ca; font-size: 12px; margin-top: 25px; }
+.join-card input {
+  width: 100%; margin-top: 8px; padding: 15px 16px; color: #f5fffc;
+  border: 1px solid var(--line); border-radius: 11px; outline: none;
+  background: rgba(2, 13, 11, 0.65);
+}
+.join-card input:focus { border-color: var(--mint); box-shadow: 0 0 0 3px rgba(118,246,197,.09); }
+.primary {
+  width: 100%; border: 0; border-radius: 11px; padding: 15px 20px; margin-top: 24px;
+  background: var(--mint); color: #06241b; font-weight: 700;
+  box-shadow: 0 12px 30px rgba(118,246,197,.13); transition: .2s ease;
+}
+.primary:hover:not(:disabled) { transform: translateY(-2px); background: #a0ffda; }
+.primary:disabled { opacity: .45; cursor: not-allowed; }
+.fine-print { color: #6f8b83; font-size: 10px; text-align: center; margin: 14px 0 0; }
+
+.request-layout {
+  min-height: calc(100vh - 78px); padding: 9vh 7vw; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+}
+.request-layout h1 { font-size: clamp(38px, 5vw, 70px); }
+.request-layout p { margin-top: 0; }
+.request-button { width: auto; min-width: 250px; padding-inline: 35px; }
+.status-disc {
+  width: 108px; height: 108px; display: grid; place-items: center; margin-bottom: 26px;
+  border-radius: 50%; border: 1px solid rgba(118,246,197,.3);
+  background: radial-gradient(circle, rgba(118,246,197,.18), rgba(118,246,197,.02));
+  color: var(--mint); font: 500 28px "Cascadia Mono", Consolas, monospace;
+}
+.status-disc.pulse { animation: pulse 1.8s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 20px rgba(118,246,197,0); border-color: var(--mint); } }
+
+.control-surface {
+  min-height: calc(100vh - 78px); display: grid; place-items: center; position: relative;
+  overflow: hidden; cursor: crosshair; user-select: none;
+  background: radial-gradient(circle at center, rgba(22,77,62,.5), transparent 55%);
+}
+.control-orbit {
+  position: absolute; width: min(54vw, 620px); aspect-ratio: 1; border: 1px solid rgba(118,246,197,.18);
+  border-radius: 50%; box-shadow: inset 0 0 90px rgba(118,246,197,.025);
+}
+.control-orbit::before, .control-orbit::after {
+  content: ""; position: absolute; inset: 14%; border: 1px dashed rgba(118,246,197,.12); border-radius: 50%;
+}
+.control-orbit::after { inset: 38%; background: var(--mint); box-shadow: 0 0 50px var(--mint); border: 0; opacity: .9; }
+.control-copy { position: relative; z-index: 2; text-align: center; max-width: 580px; padding: 30px; }
+.control-copy h2 { font-size: clamp(38px, 5vw, 68px); letter-spacing: -.05em; margin: 16px 0; }
+.control-copy p { color: #9db4ad; line-height: 1.6; }
+.control-surface.is-paused { cursor: wait; filter: saturate(.45); }
+.control-surface.is-paused .control-orbit::after { background: var(--lime); box-shadow: 0 0 50px var(--lime); }
+
+.error-banner {
+  position: fixed; left: 50%; bottom: 24px; z-index: 10; transform: translateX(-50%);
+  max-width: min(560px, calc(100vw - 32px)); padding: 13px 18px; border-radius: 10px;
+  background: #4f181d; color: #ffd8dc; border: 1px solid #a84c56; font-size: 13px;
+}
+
+@media (max-width: 850px) {
+  .join-layout { grid-template-columns: 1fr; padding: 70px 7vw; }
+  .hero-copy h1 { font-size: 52px; }
+  .network-pill { display: none; }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "access-os-lab",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @access-os/protocol && npm run build -w @access-os/server && npm run build -w @access-os/student && npm run build -w @access-os/host",
+    "build:bridge": "dotnet publish native/AccessOS.InputBridge/AccessOS.InputBridge.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o native/AccessOS.InputBridge/publish",
+    "build:installer": "npm run build:bridge && npm run build && npm run dist -w @access-os/host",
+    "test": "npm run test -w @access-os/protocol && npm run test -w @access-os/server && npm run test -w @access-os/host",
+    "typecheck": "npm run build -w @access-os/protocol && npm run typecheck -w @access-os/server && npm run typecheck -w @access-os/student && npm run typecheck -w @access-os/host",
+    "dev:student": "npm run dev -w @access-os/student",
+    "dev:host": "npm run dev -w @access-os/host",
+    "dev:server": "npm run dev -w @access-os/server"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

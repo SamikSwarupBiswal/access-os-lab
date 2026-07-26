@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-electron/
+release/
+coverage/
+.netlify/
+.env
+.env.*
+!.env.example
+native/AccessOS.InputBridge/bin/
+native/AccessOS.InputBridge/obj/
+native/AccessOS.InputBridge/publish/
+*.log
+*.tsbuildinfo
