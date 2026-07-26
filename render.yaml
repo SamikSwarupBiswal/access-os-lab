@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: access-os-lab-server
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    dockerfilePath: ./services/server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_DATABASE
+        value: access_os
+      - key: CLIENT_ORIGINS
+        value: "null"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: PROFESSOR_EMAIL_ALLOWLIST
+        sync: false
+      - key: PROFESSOR_ACCESS_CODE
+        sync: false
