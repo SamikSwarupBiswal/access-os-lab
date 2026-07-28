@@ -18,3 +18,15 @@ export type OverlayCommand =
   | { type: "pause" }
   | { type: "resume" }
   | { type: "stop" };
+
+export interface LocalLabInfo {
+  apiBaseUrl: string;
+  studentUrl: string;
+  professorToken: string;
+  professor: {
+    id: string;
+    name: string;
+  };
+  networkAddress: string;
+  port: number;
+}

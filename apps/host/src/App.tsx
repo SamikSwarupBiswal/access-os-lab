@@ -50,6 +50,7 @@ function AuthView({ host }: { host: ProfessorSession }) {
   const [professorName, setProfessorName] = useState("Prof. ");
   const [accessCode, setAccessCode] = useState("");
   const [signingIn, setSigningIn] = useState(false);
+  const [startingLocal, setStartingLocal] = useState(false);
 
   return (
     <main className="auth-shell">
@@ -155,6 +156,40 @@ function AuthView({ host }: { host: ProfessorSession }) {
             <LockIcon />
             Private to this device
           </div>
+
+          <div className="auth-divider">
+            <span>or</span>
+          </div>
+
+          <div className="local-lab-option">
+            <div>
+              <strong>Netlify blocked?</strong>
+              <p>Serve the student page directly over this lab’s Ethernet network.</p>
+            </div>
+            <button
+              className="button button-quiet button-wide"
+              type="button"
+              disabled={startingLocal || signingIn || professorName.trim().length < 2}
+              onClick={async () => {
+                if (startingLocal) return;
+                setStartingLocal(true);
+                try {
+                  await host.startLocalLab(professorName);
+                } finally {
+                  setStartingLocal(false);
+                }
+              }}
+            >
+              {startingLocal ? (
+                <>
+                  <span className="button-spinner button-spinner-dark" aria-hidden="true" />
+                  Starting Local Lab…
+                </>
+              ) : (
+                "Start Local Lab over Ethernet"
+              )}
+            </button>
+          </div>
         </form>
       </div>
 
@@ -181,11 +216,14 @@ function StartView({ host }: { host: ProfessorSession }) {
         <div className="start-icon">
           <UsersIcon />
         </div>
-        <p className="section-label">Signed in and ready</p>
+        <p className="section-label">
+          {host.localLab ? "Ethernet lab ready" : "Signed in and ready"}
+        </p>
         <h1 id="start-heading">Start a classroom session</h1>
         <p>
-          We’ll create a new room code, close previous sessions, and make the
-          student request queue available.
+          {host.localLab
+            ? `Students will open ${host.studentUrl.replace(/^https?:\/\//, "")} while connected to the same lab network.`
+            : "We’ll create a new room code, close previous sessions, and make the student request queue available."}
         </p>
         <button className="button button-primary button-large" onClick={() => void host.createSession()}>
           Start class
@@ -194,7 +232,11 @@ function StartView({ host }: { host: ProfessorSession }) {
 
       <footer className="auth-safety">
         <ShieldCheckIcon />
-        <strong>Professor input always wins.</strong>
+        <strong>
+          {host.localLab
+            ? "Keep this app open and allow it on private networks."
+            : "Professor input always wins."}
+        </strong>
       </footer>
       <Feedback host={host} />
     </main>
@@ -202,9 +244,6 @@ function StartView({ host }: { host: ProfessorSession }) {
 }
 
 function ProfessorConsole({ host }: { host: ProfessorSession }) {
-  const studentUrl =
-    (import.meta.env.VITE_STUDENT_APP_URL as string | undefined) ??
-    "https://access-os-lab-student.netlify.app";
   const activeRequests = host.requests.filter((request) => !host.dismissed.has(request.id));
   const paused = host.safetySnapshot.status === "paused";
   const pauseIsManual = host.safetySnapshot.pauseReasons.includes("manual");
@@ -234,7 +273,7 @@ function ProfessorConsole({ host }: { host: ProfessorSession }) {
           <UsersIcon />
           <span>
             Students join at
-            <strong>{studentUrl.replace(/^https?:\/\//, "")}</strong>
+            <strong>{host.studentUrl.replace(/^https?:\/\//, "")}</strong>
           </span>
         </div>
         <div className="room-summary">
@@ -450,7 +489,10 @@ function VisualPreview({ view }: { view: "auth" | "start" | "console" }) {
     error: null,
     notice: null,
     loading: false,
+    localLab: null,
+    studentUrl: "https://access-os-lab-student.netlify.app",
     signIn: noop,
+    startLocalLab: noop,
     signOut: noop,
     createSession: noop,
     endSession: noop,

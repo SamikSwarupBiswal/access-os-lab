@@ -1,5 +1,9 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { OverlayCommand, OverlayState } from "./types.js";
+import type {
+  LocalLabInfo,
+  OverlayCommand,
+  OverlayState
+} from "./types.js";
 
 contextBridge.exposeInMainWorld("accessOS", {
   inject: (event: unknown) => ipcRenderer.invoke("bridge:inject", event),
@@ -32,5 +36,10 @@ contextBridge.exposeInMainWorld("accessOS", {
     const listener = (_event: Electron.IpcRendererEvent, value: string) => callback(value);
     ipcRenderer.on("auth:callback", listener);
     return () => ipcRenderer.removeListener("auth:callback", listener);
-  }
+  },
+  startLocalLab: (professorName: string) =>
+    ipcRenderer.invoke("local-lab:start", { professorName }) as Promise<LocalLabInfo>,
+  stopLocalLab: () => ipcRenderer.invoke("local-lab:stop") as Promise<void>,
+  getLocalLabStatus: () =>
+    ipcRenderer.invoke("local-lab:status") as Promise<LocalLabInfo | null>
 });

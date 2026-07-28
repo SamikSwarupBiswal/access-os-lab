@@ -1,6 +1,10 @@
 /// <reference types="vite/client" />
 
-import type { OverlayCommand, OverlayState } from "../electron/types";
+import type {
+  LocalLabInfo,
+  OverlayCommand,
+  OverlayState
+} from "../electron/types";
 
 interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
@@ -20,6 +24,9 @@ declare global {
       sendOverlayCommand(command: OverlayCommand): void;
       onOverlayCommand(callback: (command: OverlayCommand) => void): () => void;
       onAuthCallback(callback: (url: string) => void): () => void;
+      startLocalLab(professorName: string): Promise<LocalLabInfo>;
+      stopLocalLab(): Promise<void>;
+      getLocalLabStatus(): Promise<LocalLabInfo | null>;
     };
   }
 }

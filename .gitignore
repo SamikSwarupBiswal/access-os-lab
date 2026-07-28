@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-lan/
 dist-electron/
 release/
 coverage/
@@ -7,6 +8,7 @@ coverage/
 .env
 .env.*
 !.env.example
+!apps/student/.env.lan
 native/AccessOS.InputBridge/bin/
 native/AccessOS.InputBridge/obj/
 native/AccessOS.InputBridge/publish/

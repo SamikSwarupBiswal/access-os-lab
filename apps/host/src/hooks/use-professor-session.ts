@@ -11,9 +11,18 @@ import {
 } from "@access-os/protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import type { OverlayCommand, OverlayState } from "../../electron/types";
+import type {
+  LocalLabInfo,
+  OverlayCommand,
+  OverlayState
+} from "../../electron/types";
 import { HostRtc } from "../lib/host-rtc";
-import { apiBaseUrl, apiFetch, configurationError } from "../lib/api";
+import {
+  apiFetch,
+  configurationError,
+  getRealtimeEndpoint,
+  setApiBaseUrl
+} from "../lib/api";
 import { InputValidator } from "../lib/input-validator";
 
 interface Professor {
@@ -58,6 +67,7 @@ export function useProfessorSession() {
   const [error, setError] = useState<string | null>(configurationError);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [localLab, setLocalLab] = useState<LocalLabInfo | null>(null);
 
   const socket = useRef<Socket | null>(null);
   const token = useRef<string | null>(localStorage.getItem(TOKEN_KEY));
@@ -247,8 +257,10 @@ export function useProfessorSession() {
   const connectRealtime = useCallback(
     (authToken: string, activeSession: ApiSession) => {
       socket.current?.disconnect();
-      const nextSocket = io(apiBaseUrl, {
+      const realtime = getRealtimeEndpoint();
+      const nextSocket = io(realtime.baseUrl, {
         auth: { token: authToken },
+        path: realtime.path,
         transports: ["websocket", "polling"]
       });
       socket.current = nextSocket;
@@ -349,36 +361,54 @@ export function useProfessorSession() {
       void finishAuthentication(opaqueToken);
     });
 
-    const storedToken = token.current;
-    const storedUser = localStorage.getItem(USER_KEY);
-    if (!storedToken || !storedUser || configurationError) {
-      setLoading(false);
-    } else {
+    let cancelled = false;
+    const restore = async (): Promise<void> => {
       try {
+        const activeLocalLab = await window.accessOS.getLocalLabStatus();
+        if (activeLocalLab) {
+          setApiBaseUrl(activeLocalLab.apiBaseUrl);
+          token.current = activeLocalLab.professorToken;
+          if (!cancelled) {
+            setLocalLab(activeLocalLab);
+            setAuthSession(activeLocalLab.professor);
+          }
+          const current = await apiFetch<{ session: ApiSession | null }>(
+            "/sessions/current",
+            {},
+            activeLocalLab.professorToken
+          );
+          if (!cancelled) establishSession(current.session);
+          return;
+        }
+
+        setApiBaseUrl();
+        const storedToken = token.current;
+        const storedUser = localStorage.getItem(USER_KEY);
+        if (!storedToken || !storedUser || configurationError) return;
         const user = JSON.parse(storedUser) as Professor;
-        setAuthSession(user);
-        void apiFetch<{ session: ApiSession | null }>(
+        if (!cancelled) setAuthSession(user);
+        const current = await apiFetch<{ session: ApiSession | null }>(
           "/sessions/current",
           {},
           storedToken
-        )
-          .then((result) => establishSession(result.session))
-          .catch((reason) => {
-            localStorage.removeItem(TOKEN_KEY);
-            localStorage.removeItem(USER_KEY);
-            token.current = null;
-            setAuthSession(null);
-            reportError(reason);
-          })
-          .finally(() => setLoading(false));
-      } catch {
+        );
+        if (!cancelled) establishSession(current.session);
+      } catch (reason) {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
         token.current = null;
-        setLoading(false);
+        setAuthSession(null);
+        setLocalLab(null);
+        setApiBaseUrl();
+        reportError(reason);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-    }
+    };
+    void restore();
+
     return () => {
+      cancelled = true;
       removeCallback();
       socket.current?.disconnect();
       rtc.current?.close();
@@ -531,6 +561,30 @@ export function useProfessorSession() {
     }
   }, [establishSession, reportError]);
 
+  const startLocalLab = useCallback(
+    async (name: string) => {
+      setError(null);
+      setNotice(null);
+      try {
+        const active = await window.accessOS.startLocalLab(name);
+        setApiBaseUrl(active.apiBaseUrl);
+        token.current = active.professorToken;
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        setLocalLab(active);
+        setAuthSession(active.professor);
+        establishSession(null);
+        setNotice(
+          `Local Lab is available at ${active.studentUrl}. Allow Access OS on private networks if Windows asks.`
+        );
+      } catch (reason) {
+        setApiBaseUrl();
+        reportError(reason);
+      }
+    },
+    [establishSession, reportError]
+  );
+
   const signOut = useCallback(async () => {
     const active = classRef.current;
     if (active && token.current) {
@@ -547,7 +601,12 @@ export function useProfessorSession() {
     localStorage.removeItem(USER_KEY);
     token.current = null;
     setAuthSession(null);
-  }, [closeLocalGrant, reportError]);
+    if (localLab) {
+      await window.accessOS.stopLocalLab().catch(reportError);
+      setLocalLab(null);
+      setApiBaseUrl();
+    }
+  }, [closeLocalGrant, localLab, reportError]);
 
   const createSession = useCallback(async () => {
     if (!token.current) return;
@@ -595,7 +654,13 @@ export function useProfessorSession() {
     error,
     notice,
     loading,
+    localLab,
+    studentUrl:
+      localLab?.studentUrl ??
+      ((import.meta.env.VITE_STUDENT_APP_URL as string | undefined) ??
+        "https://access-os-lab-student.netlify.app"),
     signIn,
+    startLocalLab,
     signOut,
     createSession,
     endSession,

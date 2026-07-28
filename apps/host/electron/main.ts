@@ -9,10 +9,15 @@ import {
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { InputBridge } from "./input-bridge.js";
+import { LocalLabServer } from "./local-lab-server.js";
 import type { OverlayCommand, OverlayState } from "./types.js";
 
 const directory = fileURLToPath(new URL(".", import.meta.url));
 const bridge = new InputBridge();
+const studentRoot = app.isPackaged
+  ? join(process.resourcesPath, "student-web")
+  : join(directory, "..", "..", "student", "dist-lan");
+const localLab = new LocalLabServer(studentRoot);
 let dashboard: BrowserWindow | null = null;
 let overlay: BrowserWindow | null = null;
 let pendingAuthUrl: string | null = null;
@@ -154,6 +159,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on("before-quit", () => {
     quitting = true;
     bridge.stop();
+    void localLab.stop();
   });
   app.on("window-all-closed", () => app.quit());
 }
@@ -167,6 +173,33 @@ ipcMain.handle("bridge:inject", (event, value: unknown) => {
 ipcMain.handle("bridge:release-all", (event) => {
   if (!trustedSender(event.senderFrame?.url ?? "")) throw new Error("Untrusted IPC sender");
   bridge.releaseAll();
+});
+
+ipcMain.handle(
+  "local-lab:start",
+  async (event, value: { professorName?: unknown }) => {
+    if (!trustedSender(event.senderFrame?.url ?? "")) {
+      throw new Error("Untrusted IPC sender");
+    }
+    if (typeof value?.professorName !== "string") {
+      throw new Error("Professor name is required");
+    }
+    return localLab.start({ professorName: value.professorName });
+  }
+);
+
+ipcMain.handle("local-lab:stop", async (event) => {
+  if (!trustedSender(event.senderFrame?.url ?? "")) {
+    throw new Error("Untrusted IPC sender");
+  }
+  await localLab.stop();
+});
+
+ipcMain.handle("local-lab:status", (event) => {
+  if (!trustedSender(event.senderFrame?.url ?? "")) {
+    throw new Error("Untrusted IPC sender");
+  }
+  return localLab.status();
 });
 
 ipcMain.on("overlay:update", (event, state: OverlayState) => {

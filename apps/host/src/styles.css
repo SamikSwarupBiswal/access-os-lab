@@ -258,6 +258,11 @@ svg {
   animation: spin 700ms linear infinite;
 }
 
+.button-spinner-dark {
+  border-color: rgb(17 19 24 / 22%);
+  border-top-color: currentColor;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -436,6 +441,58 @@ svg {
   width: 17px;
   height: 17px;
   color: var(--success);
+}
+
+.auth-divider {
+  position: relative;
+  margin: 26px 0 22px;
+  text-align: center;
+}
+
+.auth-divider::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.auth-divider span {
+  position: relative;
+  padding: 0 12px;
+  color: var(--quiet);
+  background: var(--surface);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.local-lab-option > div {
+  margin-bottom: 14px;
+}
+
+.local-lab-option strong {
+  display: block;
+  font-size: 14px;
+}
+
+.local-lab-option p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.local-lab-option .button {
+  border-color: #8ab0ff;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.local-lab-option .button:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: #e2ecff;
 }
 
 .auth-safety {
