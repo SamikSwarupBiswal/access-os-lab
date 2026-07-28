@@ -585,6 +585,65 @@ export function useProfessorSession() {
     [establishSession, reportError]
   );
 
+  const switchToLocalLab = useCallback(async () => {
+    if (localLab || !authSession || !token.current) return;
+    setError(null);
+    setNotice("Preparing the Ethernet classroom…");
+
+    const cloudSession = classRef.current;
+    const cloudToken = token.current;
+    let local: LocalLabInfo | null = null;
+    try {
+      local = await window.accessOS.startLocalLab(authSession.name);
+      setApiBaseUrl(local.apiBaseUrl);
+      const created = await apiFetch<{ session: ApiSession }>(
+        "/sessions",
+        { method: "POST" },
+        local.professorToken
+      );
+
+      setApiBaseUrl();
+      if (cloudSession) {
+        await apiFetch(
+          `/sessions/${cloudSession.id}/end`,
+          {
+            method: "POST",
+            signal: AbortSignal.timeout(3000)
+          },
+          cloudToken
+        ).catch(() => undefined);
+      }
+
+      closeLocalGrant();
+      socket.current?.disconnect();
+      socket.current = null;
+      setRequests([]);
+      setDismissed(new Set());
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      setApiBaseUrl(local.apiBaseUrl);
+      token.current = local.professorToken;
+      setLocalLab(local);
+      setAuthSession(local.professor);
+      establishSession(created.session);
+      setNotice(
+        `Ethernet room ${created.session.roomCode} is ready at ${local.studentUrl}.`
+      );
+    } catch (reason) {
+      if (local) await window.accessOS.stopLocalLab().catch(() => undefined);
+      setApiBaseUrl();
+      token.current = cloudToken;
+      setNotice(null);
+      reportError(reason);
+    }
+  }, [
+    authSession,
+    closeLocalGrant,
+    establishSession,
+    localLab,
+    reportError
+  ]);
+
   const signOut = useCallback(async () => {
     const active = classRef.current;
     if (active && token.current) {
@@ -661,6 +720,7 @@ export function useProfessorSession() {
         "https://access-os-lab-student.netlify.app"),
     signIn,
     startLocalLab,
+    switchToLocalLab,
     signOut,
     createSession,
     endSession,

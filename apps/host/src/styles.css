@@ -551,6 +551,20 @@ svg {
   line-height: 1.65;
 }
 
+.start-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.start-actions > span {
+  color: var(--quiet);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
 .console-shell {
   min-height: 100vh;
   min-height: 100dvh;
@@ -647,12 +661,13 @@ svg {
   color: var(--primary);
 }
 
-.room-instructions span,
+.room-instructions > span,
 .room-instructions strong {
   display: block;
 }
 
-.room-instructions span {
+.room-instructions > span {
+  flex: 1 1 auto;
   min-width: 0;
   color: var(--muted);
   font-size: 14px;
@@ -666,6 +681,39 @@ svg {
   font-size: 15px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.room-mode-action {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.room-mode-action .button {
+  min-height: 42px;
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+
+.ethernet-state {
+  min-height: 36px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #9fd5b9;
+  border-radius: 999px;
+  color: var(--success);
+  background: var(--success-soft);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.ethernet-state i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
 }
 
 .room-summary {
@@ -1335,6 +1383,15 @@ body:has(.overlay-stack) {
     padding-inline: 22px;
   }
 
+  .start-actions {
+    flex-direction: column;
+  }
+
+  .start-actions .button {
+    width: 100%;
+    max-width: 360px;
+  }
+
   .room-band,
   .console-workspace {
     width: calc(100% - 24px);
@@ -1351,6 +1408,15 @@ body:has(.overlay-stack) {
 
   .room-instructions strong {
     white-space: normal;
+  }
+
+  .room-instructions {
+    flex-wrap: wrap;
+  }
+
+  .room-mode-action {
+    width: 100%;
+    margin-left: 46px;
   }
 
   .panel-header {

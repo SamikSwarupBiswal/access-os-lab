@@ -203,6 +203,8 @@ function AuthView({ host }: { host: ProfessorSession }) {
 }
 
 function StartView({ host }: { host: ProfessorSession }) {
+  const [startingLocal, setStartingLocal] = useState(false);
+
   return (
     <main className="start-shell">
       <header className="app-bar">
@@ -225,9 +227,38 @@ function StartView({ host }: { host: ProfessorSession }) {
             ? `Students will open ${host.studentUrl.replace(/^https?:\/\//, "")} while connected to the same lab network.`
             : "We’ll create a new room code, close previous sessions, and make the student request queue available."}
         </p>
-        <button className="button button-primary button-large" onClick={() => void host.createSession()}>
-          Start class
-        </button>
+        <div className="start-actions">
+          <button className="button button-primary button-large" onClick={() => void host.createSession()}>
+            Start class
+          </button>
+          {!host.localLab ? (
+            <>
+              <span>or</span>
+              <button
+                className="button button-outline-primary button-large"
+                disabled={startingLocal}
+                onClick={async () => {
+                  if (startingLocal) return;
+                  setStartingLocal(true);
+                  try {
+                    await host.switchToLocalLab();
+                  } finally {
+                    setStartingLocal(false);
+                  }
+                }}
+              >
+                {startingLocal ? (
+                  <>
+                    <span className="button-spinner button-spinner-dark" aria-hidden="true" />
+                    Preparing Ethernet room…
+                  </>
+                ) : (
+                  "Start Local Lab over Ethernet"
+                )}
+              </button>
+            </>
+          ) : null}
+        </div>
       </section>
 
       <footer className="auth-safety">
@@ -247,6 +278,7 @@ function ProfessorConsole({ host }: { host: ProfessorSession }) {
   const activeRequests = host.requests.filter((request) => !host.dismissed.has(request.id));
   const paused = host.safetySnapshot.status === "paused";
   const pauseIsManual = host.safetySnapshot.pauseReasons.includes("manual");
+  const [switchingToLocal, setSwitchingToLocal] = useState(false);
 
   return (
     <main className="console-shell">
@@ -275,6 +307,38 @@ function ProfessorConsole({ host }: { host: ProfessorSession }) {
             Students join at
             <strong>{host.studentUrl.replace(/^https?:\/\//, "")}</strong>
           </span>
+          <div className="room-mode-action">
+            {host.localLab ? (
+              <span className="ethernet-state">
+                <i />
+                Ethernet active
+              </span>
+            ) : (
+              <button
+                className="button button-outline-primary"
+                disabled={switchingToLocal}
+                title="Ends this online room and creates a new room on the lab Ethernet network"
+                onClick={async () => {
+                  if (switchingToLocal) return;
+                  setSwitchingToLocal(true);
+                  try {
+                    await host.switchToLocalLab();
+                  } finally {
+                    setSwitchingToLocal(false);
+                  }
+                }}
+              >
+                {switchingToLocal ? (
+                  <>
+                    <span className="button-spinner button-spinner-dark" aria-hidden="true" />
+                    Preparing…
+                  </>
+                ) : (
+                  "Switch to Ethernet"
+                )}
+              </button>
+            )}
+          </div>
         </div>
         <div className="room-summary">
           <span>
@@ -493,6 +557,7 @@ function VisualPreview({ view }: { view: "auth" | "start" | "console" }) {
     studentUrl: "https://access-os-lab-student.netlify.app",
     signIn: noop,
     startLocalLab: noop,
+    switchToLocalLab: noop,
     signOut: noop,
     createSession: noop,
     endSession: noop,
