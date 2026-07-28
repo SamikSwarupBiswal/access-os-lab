@@ -117,7 +117,7 @@ function JoinView({
                 id="first-name"
                 value={firstName}
                 onChange={(event) => onFirstNameChange(event.target.value.slice(0, 30))}
-                placeholder="Maya"
+                placeholder="Enter your first name"
                 autoComplete="given-name"
                 required
               />
