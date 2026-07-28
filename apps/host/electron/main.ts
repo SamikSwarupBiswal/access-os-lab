@@ -18,6 +18,8 @@ let overlay: BrowserWindow | null = null;
 let pendingAuthUrl: string | null = null;
 let quitting = false;
 
+app.commandLine.appendSwitch("disable-renderer-backgrounding");
+
 function rendererUrl(query = ""): string {
   const dev = process.env.VITE_DEV_SERVER_URL;
   if (dev) return `${dev}/${query}`;
@@ -47,6 +49,7 @@ function createDashboard(): void {
       sandbox: true
     }
   });
+  dashboard.webContents.setBackgroundThrottling(false);
   void dashboard.loadURL(rendererUrl());
   dashboard.on("closed", () => {
     dashboard = null;
