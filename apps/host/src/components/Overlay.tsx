@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { OverlayState } from "../../electron/types";
+import { CheckIcon, PauseIcon, PlayIcon, StopIcon, XIcon } from "./Icons";
 
 const initialState: OverlayState = {
   controllerName: null,
@@ -24,7 +25,7 @@ export function Overlay() {
 
   return (
     <div className="overlay-stack" ref={container}>
-      {state.controllerName && (
+      {state.controllerName ? (
         <section className="control-toast">
           <div className="toast-head">
             <span className={`live-dot ${state.controlStatus}`} />
@@ -32,11 +33,11 @@ export function Overlay() {
               <small>
                 {state.controlStatus === "paused"
                   ? state.pauseReason === "manual"
-                    ? "MANUALLY PAUSED"
-                    : "PROFESSOR OVERRIDE"
+                    ? "Manually paused"
+                    : "Professor override"
                   : state.controlStatus === "connecting"
-                    ? "CONNECTING"
-                    : "REMOTE CONTROL ACTIVE"}
+                    ? "Connecting"
+                    : "Remote control active"}
               </small>
               <strong>{state.controllerName}</strong>
             </div>
@@ -47,12 +48,12 @@ export function Overlay() {
                 className="allow"
                 onClick={() => window.accessOS.sendOverlayCommand({ type: "resume" })}
               >
-                Resume
+                <PlayIcon />
+                Resume now
               </button>
             ) : (
-              <button
-                onClick={() => window.accessOS.sendOverlayCommand({ type: "pause" })}
-              >
+              <button onClick={() => window.accessOS.sendOverlayCommand({ type: "pause" })}>
+                <PauseIcon />
                 Pause
               </button>
             )}
@@ -60,17 +61,18 @@ export function Overlay() {
               className="danger"
               onClick={() => window.accessOS.sendOverlayCommand({ type: "stop" })}
             >
+              <StopIcon />
               Stop access
             </button>
           </div>
         </section>
-      )}
+      ) : null}
 
       {state.requests.map((request) => (
         <section className="request-toast" key={request.id}>
           <button
             className="toast-close"
-            aria-label="Dismiss notification"
+            aria-label={`Dismiss ${request.firstName}'s notification`}
             onClick={() =>
               window.accessOS.sendOverlayCommand({
                 type: "dismiss",
@@ -78,9 +80,9 @@ export function Overlay() {
               })
             }
           >
-            ×
+            <XIcon />
           </button>
-          <small>ACCESS REQUEST</small>
+          <small>Access request</small>
           <strong>{request.firstName}</strong>
           <span>wants to use the keyboard and mouse</span>
           <div className="toast-actions">
@@ -93,6 +95,7 @@ export function Overlay() {
                 })
               }
             >
+              <CheckIcon />
               Allow
             </button>
             <button

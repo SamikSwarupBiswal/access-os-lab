@@ -1,34 +1,101 @@
 import { useState } from "react";
 import { Overlay } from "./components/Overlay";
+import {
+  CheckIcon,
+  LockIcon,
+  MonitorIcon,
+  PauseIcon,
+  PlayIcon,
+  ShieldCheckIcon,
+  StopIcon,
+  UsersIcon,
+  XIcon
+} from "./components/Icons";
 import { useProfessorSession } from "./hooks/use-professor-session";
 
-function Dashboard() {
-  const host = useProfessorSession();
+type ProfessorSession = ReturnType<typeof useProfessorSession>;
+
+function Brand({ context }: { context: string }) {
+  return (
+    <div className="brand">
+      <span className="brand-mark" aria-hidden="true">
+        <span />
+      </span>
+      <strong>
+        Access <em>OS</em>
+      </strong>
+      <span className="brand-context">{context}</span>
+    </div>
+  );
+}
+
+function Feedback({ host }: { host: ProfessorSession }) {
+  return (
+    <>
+      {host.notice ? (
+        <div className="notice-banner" aria-live="polite">
+          {host.notice}
+        </div>
+      ) : null}
+      {host.error ? (
+        <div className="error-banner" role="alert">
+          {host.error}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function AuthView({ host }: { host: ProfessorSession }) {
   const [professorName, setProfessorName] = useState("Prof. ");
   const [accessCode, setAccessCode] = useState("");
   const [signingIn, setSigningIn] = useState(false);
-  const studentUrl =
-    (import.meta.env.VITE_STUDENT_APP_URL as string | undefined) ??
-    "https://access-os-lab-student.netlify.app";
 
-  if (host.loading) {
-    return <main className="center-screen"><div className="loader" />Starting secure host…</main>;
-  }
+  return (
+    <main className="auth-shell">
+      <header className="app-bar">
+        <Brand context="Professor host" />
+      </header>
 
-  if (!host.authSession) {
-    return (
-      <main className="auth-layout">
-        <section className="auth-intro">
-          <div className="host-logo">AO</div>
-          <span className="eyebrow">Professor host</span>
-          <h1>Hand over control.<br />Take it back instantly.</h1>
-          <p>
-            One approved student at a time. Any movement on your own keyboard or mouse
+      <div className="auth-body">
+        <section className="auth-story" aria-labelledby="auth-heading">
+          <h1 id="auth-heading">
+            Hand over control.
+            <br />
+            Take it back instantly.
+          </h1>
+          <p className="auth-lede">
+            One approved student at a time. Any movement on your keyboard or mouse
             pauses them immediately.
           </p>
+
+          <ol className="principle-list">
+            <li>
+              <span>1</span>
+              <div>
+                <strong>You’re always in control</strong>
+                <p>Your keyboard and mouse input pauses the student instantly.</p>
+              </div>
+            </li>
+            <li>
+              <span>2</span>
+              <div>
+                <strong>One student at a time</strong>
+                <p>Only one approved student can control the laptop.</p>
+              </div>
+            </li>
+            <li>
+              <span>3</span>
+              <div>
+                <strong>Private and secure</strong>
+                <p>Access is tied to this professor session and device.</p>
+              </div>
+            </li>
+          </ol>
         </section>
+
         <form
-          className="auth-card"
+          className="auth-form"
           onSubmit={async (event) => {
             event.preventDefault();
             if (signingIn) return;
@@ -40,12 +107,15 @@ function Dashboard() {
             }
           }}
         >
-          <span className="eyebrow">SECURE SIGN IN</span>
-          <h2>Professor access</h2>
-          <p>Enter the private access code supplied by the lab administrator.</p>
-          <label>
-            Professor name
+          <div className="form-heading">
+            <h2>Professor access</h2>
+            <p>Use the private access code supplied by your lab administrator.</p>
+          </div>
+
+          <div className="field">
+            <label htmlFor="professor-name">Professor name</label>
             <input
+              id="professor-name"
               type="text"
               value={professorName}
               onChange={(event) => setProfessorName(event.target.value.slice(0, 80))}
@@ -54,10 +124,12 @@ function Dashboard() {
               minLength={2}
               required
             />
-          </label>
-          <label>
-            Professor access code
+          </div>
+
+          <div className="field">
+            <label htmlFor="professor-code">Professor access code</label>
             <input
+              id="professor-code"
               type="password"
               value={accessCode}
               onChange={(event) => setAccessCode(event.target.value)}
@@ -66,132 +138,345 @@ function Dashboard() {
               minLength={8}
               autoComplete="current-password"
             />
-          </label>
-          <button className="primary" disabled={signingIn}>
-            {signingIn ? "Signing in\u2026" : "Sign in"}
-          </button>
-        </form>
-        {host.notice && <div className="notice-banner">{host.notice}</div>}
-        {host.error && <div className="error-banner">{host.error}</div>}
-      </main>
-    );
-  }
-
-  if (!host.classSession) {
-    return (
-      <main className="center-screen start-screen">
-        <div className="host-logo large">AO</div>
-        <span className="eyebrow">READY TO HOST</span>
-        <h1>Start a classroom session</h1>
-        <p>A new room code will be generated and previous sessions will be closed.</p>
-        <button className="primary compact" onClick={() => void host.createSession()}>
-          Start class
-        </button>
-        <button className="text-button" onClick={() => void host.signOut()}>Sign out</button>
-        {host.error && <div className="error-banner">{host.error}</div>}
-      </main>
-    );
-  }
-
-  const activeRequests = host.requests.filter((request) => !host.dismissed.has(request.id));
-  const paused = host.safetySnapshot.status === "paused";
-
-  return (
-    <main className="dashboard">
-      <header className="dashboard-header">
-        <div className="brand-row">
-          <div className="host-logo small">AO</div>
-          <div><strong>Access OS</strong><span>Professor console</span></div>
-        </div>
-        <div className="host-health"><i /> Input safety bridge active</div>
-        <button className="end-class" onClick={() => void host.endSession()}>End class</button>
-      </header>
-
-      <section className="room-hero">
-        <div>
-          <span className="eyebrow">ACTIVE ROOM</span>
-          <div className="room-code">{host.classSession.roomCode}</div>
-          <p>Students visit <strong>{studentUrl.replace(/^https?:\/\//, "")}</strong></p>
-        </div>
-        <div className="room-stats">
-          <div><strong>{host.requests.length}</strong><span>pending</span></div>
-          <div><strong>{host.controller ? "1" : "0"}</strong><span>controller</span></div>
-          <div><strong>60s</strong><span>cooldown</span></div>
-        </div>
-      </section>
-
-      <section className="dashboard-grid">
-        <article className="panel controller-panel">
-          <div className="panel-heading">
-            <span className="eyebrow">CURRENT CONTROL</span>
-            <span className={`status-chip ${host.controller ? (paused ? "paused" : "active") : ""}`}>
-              {host.controller ? (paused ? "Paused" : host.connectionState) : "Idle"}
-            </span>
           </div>
-          {host.controller ? (
-            <div className="controller-detail">
-              <div className="avatar">{host.controller.firstName.slice(0, 1).toUpperCase()}</div>
-              <h2>{host.controller.firstName}</h2>
-              <p>
-                {paused
-                  ? host.safetySnapshot.pauseReasons.includes("manual")
-                    ? "Manually paused. Student input is blocked."
-                    : "Your input was detected. Resuming after three quiet seconds."
-                  : "Student input is encrypted and flowing to the Windows safety bridge."}
-              </p>
-              <div className="controller-actions">
-                {paused ? (
-                  <button className="allow" onClick={() => void host.resume()}>Resume</button>
-                ) : (
-                  <button onClick={() => void host.pause()}>Pause</button>
-                )}
-                <button className="danger" onClick={() => void host.stopControl()}>Stop access</button>
-              </div>
-            </div>
-          ) : (
-            <div className="empty-control">
-              <div className="radar"><i /></div>
-              <h2>No student has control</h2>
-              <p>Allow a request from the queue. Your own input always has priority.</p>
-            </div>
-          )}
-        </article>
 
-        <article className="panel queue-panel">
-          <div className="panel-heading">
-            <span className="eyebrow">REQUEST QUEUE</span>
-            <span>{activeRequests.length}</span>
-          </div>
-          <div className="request-list">
-            {activeRequests.length === 0 && (
-              <div className="empty-list">New requests will appear here and in the right-side overlay.</div>
+          <button className="button button-primary button-wide" disabled={signingIn}>
+            {signingIn ? (
+              <>
+                <span className="button-spinner" aria-hidden="true" />
+                Signing in…
+              </>
+            ) : (
+              "Sign in"
             )}
-            {activeRequests.map((request) => (
-              <div className="request-row" key={request.id}>
-                <div className="mini-avatar">{request.firstName[0]?.toUpperCase()}</div>
-                <div><strong>{request.firstName}</strong><span>Keyboard + mouse</span></div>
-                <button
-                  className="allow"
-                  onClick={() => void host.decideRequest(request.id, "allow")}
-                >Allow</button>
-                <button onClick={() => void host.decideRequest(request.id, "deny")}>Deny</button>
-                <button className="icon-button" onClick={() => host.dismiss(request.id)}>×</button>
-              </div>
-            ))}
-          </div>
-        </article>
-      </section>
+          </button>
 
-      <footer className="safety-footer">
-        <span>LOCAL INPUT OVERRIDE</span>
-        <strong>Any professor keyboard or mouse input pauses remote control immediately.</strong>
-        <span>AUTO-RESUME: 3 SECONDS</span>
+          <div className="form-privacy">
+            <LockIcon />
+            Private to this device
+          </div>
+        </form>
+      </div>
+
+      <footer className="auth-safety">
+        <ShieldCheckIcon />
+        <strong>Professor input always wins.</strong>
       </footer>
-      {host.error && <div className="error-banner">{host.error}</div>}
+      <Feedback host={host} />
     </main>
   );
 }
 
+function StartView({ host }: { host: ProfessorSession }) {
+  return (
+    <main className="start-shell">
+      <header className="app-bar">
+        <Brand context="Professor host" />
+        <button className="button button-quiet" onClick={() => void host.signOut()}>
+          Sign out
+        </button>
+      </header>
+
+      <section className="start-content" aria-labelledby="start-heading">
+        <div className="start-icon">
+          <UsersIcon />
+        </div>
+        <p className="section-label">Signed in and ready</p>
+        <h1 id="start-heading">Start a classroom session</h1>
+        <p>
+          We’ll create a new room code, close previous sessions, and make the
+          student request queue available.
+        </p>
+        <button className="button button-primary button-large" onClick={() => void host.createSession()}>
+          Start class
+        </button>
+      </section>
+
+      <footer className="auth-safety">
+        <ShieldCheckIcon />
+        <strong>Professor input always wins.</strong>
+      </footer>
+      <Feedback host={host} />
+    </main>
+  );
+}
+
+function ProfessorConsole({ host }: { host: ProfessorSession }) {
+  const studentUrl =
+    (import.meta.env.VITE_STUDENT_APP_URL as string | undefined) ??
+    "https://access-os-lab-student.netlify.app";
+  const activeRequests = host.requests.filter((request) => !host.dismissed.has(request.id));
+  const paused = host.safetySnapshot.status === "paused";
+  const pauseIsManual = host.safetySnapshot.pauseReasons.includes("manual");
+
+  return (
+    <main className="console-shell">
+      <header className="app-bar console-app-bar">
+        <Brand context="Professor console" />
+        <div className="bridge-status">
+          <ShieldCheckIcon />
+          <span>
+            Input safety bridge
+            <strong>Active</strong>
+          </span>
+        </div>
+        <button className="button button-danger-quiet" onClick={() => void host.endSession()}>
+          End class
+        </button>
+      </header>
+
+      <section className="room-band" aria-label="Active classroom room">
+        <div className="room-identity">
+          <span>Room</span>
+          <strong>{host.classSession?.roomCode}</strong>
+        </div>
+        <div className="room-instructions">
+          <UsersIcon />
+          <span>
+            Students join at
+            <strong>{studentUrl.replace(/^https?:\/\//, "")}</strong>
+          </span>
+        </div>
+        <div className="room-summary">
+          <span>
+            <strong>{activeRequests.length}</strong>
+            waiting
+          </span>
+          <span>
+            <strong>{host.controller ? 1 : 0}</strong>
+            controlling
+          </span>
+        </div>
+      </section>
+
+      <section className="console-workspace">
+        <article className={`control-panel ${host.controller ? "has-controller" : ""}`}>
+          <header className="panel-header">
+            <div>
+              <span className="section-label">Current control</span>
+              <h2>{host.controller ? `${host.controller.firstName} has control` : "No active controller"}</h2>
+            </div>
+            <span className={`state-label ${host.controller ? (paused ? "is-paused" : "is-live") : ""}`}>
+              <i />
+              {host.controller ? (paused ? "Paused" : host.connectionState) : "Idle"}
+            </span>
+          </header>
+
+          {host.controller ? (
+            <div className="controller-content">
+              <div className="controller-person">
+                <span className="controller-avatar">
+                  {host.controller.firstName.slice(0, 2).toUpperCase()}
+                </span>
+                <div>
+                  <strong>{host.controller.firstName}</strong>
+                  <span>Keyboard + mouse</span>
+                </div>
+              </div>
+              <p className="controller-description">
+                {paused
+                  ? pauseIsManual
+                    ? "Student input is blocked until you resume."
+                    : "Your input paused the student. The quiet-period safety timer is active."
+                  : `${host.controller.firstName} can control the keyboard and mouse. Your input will pause them immediately.`}
+              </p>
+              <div className="controller-actions">
+                {paused ? (
+                  <button className="button button-primary" onClick={() => void host.resume()}>
+                    <PlayIcon />
+                    Resume now
+                  </button>
+                ) : (
+                  <button className="button button-primary" onClick={() => void host.pause()}>
+                    <PauseIcon />
+                    Pause
+                  </button>
+                )}
+                <button className="button button-danger" onClick={() => void host.stopControl()}>
+                  <StopIcon />
+                  Stop access
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="control-empty">
+              <span className="empty-icon">
+                <MonitorIcon />
+              </span>
+              <strong>Ready for a request</strong>
+              <p>Allow a student from the queue. Your own input always has priority.</p>
+            </div>
+          )}
+        </article>
+
+        <article className="queue-panel">
+          <header className="panel-header queue-header">
+            <div>
+              <span className="section-label">Requests</span>
+              <h2>Request queue</h2>
+            </div>
+            <span className="queue-count">{activeRequests.length} waiting</span>
+          </header>
+
+          <div className="request-table">
+            <div className="request-table-head" aria-hidden="true">
+              <span>Student</span>
+              <span>Access</span>
+              <span>Actions</span>
+            </div>
+            {activeRequests.length === 0 ? (
+              <div className="queue-empty">
+                <CheckIcon />
+                <strong>You’re all caught up</strong>
+                <p>New requests will appear here and in the desktop overlay.</p>
+              </div>
+            ) : (
+              activeRequests.map((request) => (
+                <div className="request-row" key={request.id}>
+                  <div className="request-person">
+                    <span>{request.firstName.slice(0, 2).toUpperCase()}</span>
+                    <strong>{request.firstName}</strong>
+                  </div>
+                  <span className="request-access">Keyboard + mouse</span>
+                  <div className="request-actions">
+                    <button
+                      className="button button-outline-primary"
+                      onClick={() => void host.decideRequest(request.id, "allow")}
+                    >
+                      <CheckIcon />
+                      Allow
+                    </button>
+                    <button
+                      className="button button-danger-quiet"
+                      onClick={() => void host.decideRequest(request.id, "deny")}
+                    >
+                      Deny
+                    </button>
+                    <button
+                      className="icon-button"
+                      aria-label={`Dismiss ${request.firstName}'s request`}
+                      onClick={() => host.dismiss(request.id)}
+                    >
+                      <XIcon />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </article>
+      </section>
+
+      <footer className="safety-rail">
+        <ShieldCheckIcon />
+        <strong>Professor input always wins</strong>
+        <span>Any keyboard or mouse input pauses student control immediately.</span>
+        <span>Explicit Resume is instant.</span>
+      </footer>
+      <Feedback host={host} />
+    </main>
+  );
+}
+
+function Dashboard() {
+  const host = useProfessorSession();
+
+  if (host.loading) {
+    return (
+      <main className="loading-screen" role="status">
+        <span className="brand-mark large" aria-hidden="true">
+          <span />
+        </span>
+        <div className="loader" />
+        <strong>Opening Access OS…</strong>
+      </main>
+    );
+  }
+
+  if (!host.authSession) return <AuthView host={host} />;
+  if (!host.classSession) return <StartView host={host} />;
+  return <ProfessorConsole host={host} />;
+}
+
+function VisualPreview({ view }: { view: "auth" | "start" | "console" }) {
+  const noop = async () => undefined;
+  const host = {
+    authSession: view === "auth" ? null : { id: "preview-professor", name: "Prof. Sharma" },
+    classSession:
+      view === "console"
+        ? {
+            id: "preview-session",
+            roomCode: "A7K9Q2",
+            activeGrantId: "preview-grant"
+          }
+        : null,
+    requests:
+      view === "console"
+        ? [
+            {
+              id: "request-1",
+              participantId: "participant-1",
+              firstName: "Maya",
+              userId: "student-1",
+              expiresAt: new Date(Date.now() + 60_000).toISOString()
+            },
+            {
+              id: "request-2",
+              participantId: "participant-2",
+              firstName: "Arjun",
+              userId: "student-2",
+              expiresAt: new Date(Date.now() + 60_000).toISOString()
+            }
+          ]
+        : [],
+    dismissed: new Set<string>(),
+    controller:
+      view === "console"
+        ? {
+            grantId: "preview-grant",
+            participantId: "participant-3",
+            firstName: "Nila",
+            userId: "student-3"
+          }
+        : null,
+    safetySnapshot: {
+      grantId: view === "console" ? "preview-grant" : null,
+      participantId: view === "console" ? "participant-3" : null,
+      status: view === "console" ? "active" : "idle",
+      pauseReasons: [],
+      lastLocalInputAt: null
+    },
+    connectionState: view === "console" ? "connected" : "idle",
+    error: null,
+    notice: null,
+    loading: false,
+    signIn: noop,
+    signOut: noop,
+    createSession: noop,
+    endSession: noop,
+    decideRequest: noop,
+    dismiss: () => undefined,
+    pause: noop,
+    resume: noop,
+    stopControl: noop
+  } as unknown as ProfessorSession;
+
+  if (view === "auth") return <AuthView host={host} />;
+  if (view === "start") return <StartView host={host} />;
+  return <ProfessorConsole host={host} />;
+}
+
 export default function App() {
-  return new URLSearchParams(window.location.search).has("overlay") ? <Overlay /> : <Dashboard />;
+  const query = new URLSearchParams(window.location.search);
+  if (query.has("overlay")) return <Overlay />;
+
+  const preview = query.get("preview");
+  if (
+    import.meta.env.DEV &&
+    (preview === "auth" || preview === "start" || preview === "console")
+  ) {
+    return <VisualPreview view={preview} />;
+  }
+
+  return <Dashboard />;
 }
