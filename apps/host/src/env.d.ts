@@ -15,6 +15,7 @@ declare global {
       updateOverlay(state: OverlayState): void;
       setOverlayHeight(height: number): void;
       onLocalInput(callback: (event: { device: string; at: number }) => void): () => void;
+      onDashboardMinimized(callback: () => void): () => void;
       onOverlayState(callback: (state: OverlayState) => void): () => void;
       sendOverlayCommand(command: OverlayCommand): void;
       onOverlayCommand(callback: (command: OverlayCommand) => void): () => void;

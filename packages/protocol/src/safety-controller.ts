@@ -11,6 +11,7 @@ export class GrantSafetyController {
   private stopped = false;
   private reasons = new Set<PauseReason>();
   private lastLocalInputAt: number | null = null;
+  private suppressLocalInputUntil = 0;
 
   constructor(quietPeriodMs = 3000) {
     this.quietPeriodMs = quietPeriodMs;
@@ -23,6 +24,7 @@ export class GrantSafetyController {
     this.stopped = false;
     this.reasons.clear();
     this.lastLocalInputAt = null;
+    this.suppressLocalInputUntil = 0;
     return [
       ...(replacing ? [{ type: "releaseInput" } as const] : []),
       { type: "stateChanged", snapshot: this.snapshot() }
@@ -31,6 +33,7 @@ export class GrantSafetyController {
 
   onLocalInput(now: number): SafetyEffect[] {
     if (!this.grantId || this.stopped) return [];
+    if (now <= this.suppressLocalInputUntil) return [];
     const wasPaused = this.reasons.size > 0;
     this.lastLocalInputAt = now;
     this.reasons.add("localOverride");
@@ -63,6 +66,17 @@ export class GrantSafetyController {
     return [{ type: "stateChanged", snapshot: this.snapshot() }];
   }
 
+  beginTrustedWindowAction(now: number, durationMs = 750): SafetyEffect[] {
+    if (!this.grantId || this.stopped) return [];
+    this.suppressLocalInputUntil = Math.max(
+      this.suppressLocalInputUntil,
+      now + durationMs
+    );
+    if (!this.reasons.delete("localOverride")) return [];
+    this.lastLocalInputAt = null;
+    return [{ type: "stateChanged", snapshot: this.snapshot() }];
+  }
+
   tick(now: number): SafetyEffect[] {
     if (!this.clearQuietLocalOverride(now)) return [];
     return [{ type: "stateChanged", snapshot: this.snapshot() }];
@@ -84,6 +98,7 @@ export class GrantSafetyController {
     this.stopped = false;
     this.reasons.clear();
     this.lastLocalInputAt = null;
+    this.suppressLocalInputUntil = 0;
   }
 
   canInject(): boolean {

@@ -12,6 +12,11 @@ contextBridge.exposeInMainWorld("accessOS", {
     ipcRenderer.on("bridge:local-input", listener);
     return () => ipcRenderer.removeListener("bridge:local-input", listener);
   },
+  onDashboardMinimized: (callback: () => void) => {
+    const listener = () => callback();
+    ipcRenderer.on("dashboard:minimized", listener);
+    return () => ipcRenderer.removeListener("dashboard:minimized", listener);
+  },
   onOverlayState: (callback: (state: OverlayState) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, value: OverlayState) => callback(value);
     ipcRenderer.on("overlay:state", listener);

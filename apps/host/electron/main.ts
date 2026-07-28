@@ -55,6 +55,12 @@ function createDashboard(): void {
     dashboard = null;
     if (!quitting) app.quit();
   });
+  dashboard.on("minimize", () => {
+    const contents = dashboard?.webContents;
+    if (contents && !contents.isDestroyed()) {
+      contents.send("dashboard:minimized");
+    }
+  });
   dashboard.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) void shell.openExternal(url);
     return { action: "deny" };

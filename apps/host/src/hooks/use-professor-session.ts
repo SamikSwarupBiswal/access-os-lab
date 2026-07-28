@@ -66,6 +66,7 @@ export function useProfessorSession() {
   const classRef = useRef<ApiSession | null>(null);
   const controllerRef = useRef<Controller | null>(null);
   const stopping = useRef(false);
+  const grantStateQueue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     classRef.current = classSession;
@@ -117,22 +118,28 @@ export function useProfessorSession() {
   }, [reportError]);
 
   const publishGrantState = useCallback(
-    async (action: "pause" | "resume" | "stop", reason?: string) => {
-      const active = classRef.current;
-      if (!active || !token.current) return;
-      try {
-        const result = await apiFetch<{ session: ApiSession | null }>(
-          `/sessions/${active.id}/grant-state`,
-          {
-            method: "POST",
-            body: JSON.stringify({ action, reason })
-          },
-          token.current
-        );
-        if (result.session) setClassSession(result.session);
-      } catch (cause) {
-        reportError(cause);
-      }
+    (action: "pause" | "resume" | "stop", reason?: string) => {
+      const operation = grantStateQueue.current
+        .catch(() => undefined)
+        .then(async () => {
+          const active = classRef.current;
+          if (!active || !token.current) return;
+          try {
+            const result = await apiFetch<{ session: ApiSession | null }>(
+              `/sessions/${active.id}/grant-state`,
+              {
+                method: "POST",
+                body: JSON.stringify({ action, reason })
+              },
+              token.current
+            );
+            if (result.session) setClassSession(result.session);
+          } catch (cause) {
+            reportError(cause);
+          }
+        });
+      grantStateQueue.current = operation.then(() => undefined, () => undefined);
+      return operation;
     },
     [reportError]
   );
@@ -374,6 +381,18 @@ export function useProfessorSession() {
       window.clearInterval(timer);
     };
   }, [publishGrantState, releaseInput]);
+
+  useEffect(
+    () =>
+      window.accessOS.onDashboardMinimized(() => {
+        const effects = safety.current.beginTrustedWindowAction(performance.now());
+        if (effects.some((effect) => effect.type === "stateChanged")) {
+          setSafetySnapshot(safety.current.snapshot());
+          if (safety.current.canInject()) void publishGrantState("resume");
+        }
+      }),
+    [publishGrantState]
+  );
 
   const decideRequest = useCallback(
     async (requestId: string, decision: "allow" | "deny") => {

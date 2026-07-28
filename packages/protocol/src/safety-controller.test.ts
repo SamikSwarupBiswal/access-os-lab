@@ -42,6 +42,33 @@ describe("GrantSafetyController", () => {
     expect(controller.canInject()).toBe(false);
   });
 
+  it("ignores the Windows input echo caused by minimizing the host window", () => {
+    const controller = new GrantSafetyController();
+    controller.start("grant", "student");
+    controller.onLocalInput(1000);
+
+    const effects = controller.beginTrustedWindowAction(1050, 750);
+
+    expect(effects.some((effect) => effect.type === "stateChanged")).toBe(true);
+    expect(controller.canInject()).toBe(true);
+    expect(controller.onLocalInput(1500)).toEqual([]);
+    expect(controller.canInject()).toBe(true);
+
+    controller.onLocalInput(1801);
+    expect(controller.canInject()).toBe(false);
+  });
+
+  it("does not clear a manual pause when the host window is minimized", () => {
+    const controller = new GrantSafetyController();
+    controller.start("grant", "student");
+    controller.pauseManual();
+
+    controller.beginTrustedWindowAction(1000);
+
+    expect(controller.canInject()).toBe(false);
+    expect(controller.snapshot().pauseReasons).toEqual(["manual"]);
+  });
+
   it("releases input when a controller is replaced or stopped", () => {
     const controller = new GrantSafetyController();
     controller.start("one", "student-one");
