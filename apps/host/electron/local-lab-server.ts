@@ -175,6 +175,15 @@ function makeToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
+function requestHostname(host: string | undefined): string {
+  if (!host) return "";
+  try {
+    return new URL(`http://${host}`).hostname;
+  } catch {
+    return "";
+  }
+}
+
 export class LocalLabServer {
   private httpServer: HttpServer | null = null;
   private io: SocketServer | null = null;
@@ -211,6 +220,7 @@ export class LocalLabServer {
     const professorToken = makeToken();
     this.tokens.set(professorToken, { role: "professor", sub: professor.id });
 
+    const allowedHostnames = new Set([address, "127.0.0.1", "localhost"]);
     const application = express();
     const httpServer = createServer(application);
     const io = new SocketServer(httpServer, {
@@ -218,9 +228,12 @@ export class LocalLabServer {
       cors: { origin: true, credentials: false },
       transports: ["websocket", "polling"],
       pingInterval: 15_000,
-      pingTimeout: 10_000
+      pingTimeout: 10_000,
+      allowRequest: (request, callback) => {
+        callback(null, allowedHostnames.has(requestHostname(request.headers.host)));
+      }
     });
-    this.configureHttp(application);
+    this.configureHttp(application, allowedHostnames);
     this.configureRealtime(io);
 
     const requestedPort = options.port ?? DEFAULT_PORT;
@@ -235,7 +248,7 @@ export class LocalLabServer {
       };
       httpServer.once("error", onError);
       httpServer.once("listening", onListening);
-      httpServer.listen(requestedPort, address);
+      httpServer.listen(requestedPort, "0.0.0.0");
     }).catch((reason: unknown) => {
       this.tokens.clear();
       io.close();
@@ -260,7 +273,7 @@ export class LocalLabServer {
     this.httpServer = httpServer;
     this.io = io;
     this.info = {
-      apiBaseUrl: `${studentUrl}/api`,
+      apiBaseUrl: `http://127.0.0.1:${listening.port}/api`,
       studentUrl,
       professorToken,
       professor,
@@ -288,9 +301,16 @@ export class LocalLabServer {
     }
   }
 
-  private configureHttp(application: express.Express): void {
+  private configureHttp(
+    application: express.Express,
+    allowedHostnames: ReadonlySet<string>
+  ): void {
     application.disable("x-powered-by");
     application.use((request, response, next) => {
+      if (!allowedHostnames.has(request.hostname)) {
+        response.status(421).json({ error: "Unexpected Local Lab host" });
+        return;
+      }
       response.setHeader("X-Content-Type-Options", "nosniff");
       response.setHeader("Referrer-Policy", "no-referrer");
       response.setHeader("X-Frame-Options", "DENY");

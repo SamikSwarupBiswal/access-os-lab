@@ -47,3 +47,29 @@ npm run build:installer
 ```
 
 The professor host intentionally runs unelevated. It cannot control UAC, the secure desktop, or applications running at a higher integrity level.
+
+## Local Lab over Ethernet
+
+Local Lab keeps student computers browser-only when Netlify or the wider internet is
+unavailable. The professor app serves a bundled student website and an in-memory
+classroom service directly from the professor computer.
+
+1. Connect the professor and student computers to the same private Ethernet network.
+2. Open Access OS Professor and enter the professor name.
+3. Select **Start Local Lab over Ethernet**.
+4. If Windows Defender Firewall asks, allow Access OS Professor on **Private networks**.
+5. Start the class and show students the displayed address and room code.
+6. Students open that address in Chrome or Edge, enter their name and room code, and
+   request control normally.
+
+The app prefers a physical Ethernet adapter and listens on TCP port `8787`. The lab
+network must allow student computers to reach the professor computer on that port;
+client/AP isolation must be disabled for the classroom subnet. A DHCP reservation for
+the professor computer keeps the displayed address stable between classes.
+
+Local Lab does not require Netlify, Render, MongoDB, STUN, or student installation.
+WebRTC is still attempted for its encrypted data channel; if it cannot connect, the
+existing authenticated Socket.IO relay carries input over the LAN. Because that relay
+uses ordinary HTTP/WebSocket on the local subnet, use Local Lab only on a trusted,
+managed classroom network. Local sessions and tokens are erased when Local Lab stops
+or the professor application exits.
