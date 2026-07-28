@@ -4,6 +4,7 @@ import { ObjectId } from "mongodb";
 import { Server, type Socket } from "socket.io";
 import { verifyToken, type AccessClaims } from "./auth.js";
 import { clientOrigins } from "./config.js";
+import { parseControlRelay } from "./control-relay.js";
 import { collections } from "./database.js";
 import { serializeGrant, serializeSession } from "./serializers.js";
 
@@ -11,6 +12,7 @@ interface AuthorizedSocket extends Socket {
   data: {
     access: AccessClaims;
     subscribedSessionId?: string;
+    controlEventTimes?: number[];
   };
 }
 
@@ -20,7 +22,9 @@ export class RealtimeHub {
   constructor(httpServer: HttpServer) {
     this.io = new Server(httpServer, {
       cors: { origin: clientOrigins, credentials: false },
-      transports: ["websocket", "polling"]
+      transports: ["websocket", "polling"],
+      pingInterval: 15_000,
+      pingTimeout: 10_000
     });
 
     this.io.use((socket, next) => {
@@ -129,6 +133,24 @@ export class RealtimeHub {
             error: error instanceof Error ? error.message : "Signal rejected"
           });
         }
+      });
+
+      socket.on("control.input", (raw: unknown) => {
+        const relay = parseControlRelay(access, raw);
+        if (!relay) return;
+
+        const now = Date.now();
+        const recent = (socket.data.controlEventTimes ?? []).filter(
+          (timestamp) => now - timestamp < 1000
+        );
+        if (recent.length >= 180) return;
+        recent.push(now);
+        socket.data.controlEventTimes = recent;
+
+        this.io.to(this.hostRoom(relay.sessionId)).emit("control.input", {
+          channel: relay.channel,
+          event: relay.event
+        });
       });
 
       socket.on("disconnect", () => {

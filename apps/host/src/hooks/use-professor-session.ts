@@ -4,6 +4,7 @@ import {
   type ApiAccessRequest,
   type ApiGrant,
   type ApiSession,
+  type ControlEvent,
   type SafetySnapshot,
   type SignalEnvelope,
   type SignalPayload
@@ -192,32 +193,55 @@ export function useProfessorSession() {
       validator.current = new InputValidator();
       stopping.current = false;
 
+      const handleInput = (
+        channel: "control" | "pointer",
+        raw: string
+      ) => {
+        const current = controllerRef.current;
+        if (!current || current.grantId !== next.grantId) return;
+        const event = validator.current.validate(
+          channel,
+          raw,
+          next.grantId,
+          next.participantId
+        );
+        if (!event || event.type === "heartbeat") return;
+        if (event.type === "releaseAll") {
+          releaseInput();
+          return;
+        }
+        if (!safety.current.canInject()) return;
+        void window.accessOS.inject(event).catch(reportError);
+      };
+
       const peer = new HostRtc({
         sendSignal: (payload) => sendSignal(next, payload),
-        onMessage: (channel, raw) => {
-          const current = controllerRef.current;
-          if (!current || current.grantId !== next.grantId) return;
-          const event = validator.current.validate(
-            channel,
-            raw,
-            next.grantId,
-            next.participantId
-          );
-          if (!event || event.type === "heartbeat") return;
-          if (event.type === "releaseAll") {
-            releaseInput();
-            return;
-          }
-          if (!safety.current.canInject()) return;
-          void window.accessOS.inject(event).catch(reportError);
+        onMessage: handleInput,
+        onDisconnected: () => {
+          setConnectionState(socket.current?.connected ? "connected" : "disconnected");
         },
-        onDisconnected: () => void stopControl("student_disconnected"),
-        onState: setConnectionState
+        onState: (state) => {
+          setConnectionState(
+            ["failed", "disconnected", "closed"].includes(state) &&
+              socket.current?.connected
+              ? "connected"
+              : state
+          );
+        }
       });
       rtc.current = peer;
+      socket.current?.off("control.input");
+      socket.current?.on(
+        "control.input",
+        (raw: { channel?: unknown; event?: ControlEvent }) => {
+          if (raw?.channel !== "control" && raw?.channel !== "pointer") return;
+          setConnectionState("connected");
+          handleInput(raw.channel, JSON.stringify(raw.event));
+        }
+      );
       await peer.createOffer();
     },
-    [releaseInput, reportError, sendSignal, stopControl]
+    [releaseInput, reportError, sendSignal]
   );
 
   const connectRealtime = useCallback(

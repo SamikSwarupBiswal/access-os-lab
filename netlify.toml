@@ -4,7 +4,13 @@
 
 [build.environment]
   NODE_VERSION = "22"
-  VITE_API_URL = "https://access-os-lab-server-0ncv.onrender.com"
+  VITE_API_URL = "/api"
+
+[[redirects]]
+  from = "/api/*"
+  to = "https://access-os-lab-server-0ncv.onrender.com/:splat"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/*"

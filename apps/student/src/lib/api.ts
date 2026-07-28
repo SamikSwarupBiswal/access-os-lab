@@ -8,6 +8,19 @@ export const configurationError = apiBaseUrl
   ? null
   : "VITE_API_URL is not configured for this build.";
 
+const usesSameOriginProxy = apiBaseUrl.startsWith("/");
+
+export const realtimeBaseUrl = usesSameOriginProxy
+  ? window.location.origin
+  : apiBaseUrl;
+
+export const realtimePath = usesSameOriginProxy
+  ? `${apiBaseUrl}/socket.io`
+  : "/socket.io";
+
+export const realtimeTransports: Array<"polling" | "websocket"> =
+  usesSameOriginProxy ? ["polling"] : ["websocket", "polling"];
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},

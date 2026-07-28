@@ -10,6 +10,10 @@ interface StudentRtcOptions {
   grantId: string;
   participantId: string;
   sendSignal: (payload: SignalPayload) => Promise<void>;
+  sendRelay: (
+    channel: "control" | "pointer",
+    event: ControlEvent
+  ) => void;
   onConnectionState: (state: RTCPeerConnectionState) => void;
 }
 
@@ -40,6 +44,7 @@ export class StudentRtc {
       if (event.channel.label === "control") this.reliable = event.channel;
       if (event.channel.label === "pointer") this.pointer = event.channel;
     };
+    this.startHeartbeat();
   }
 
   get grantId(): string {
@@ -54,16 +59,18 @@ export class StudentRtc {
   }
 
   sendReliable(event: OutboundControlEvent): void {
-    if (this.reliable?.readyState !== "open") return;
-    this.reliable.send(
-      JSON.stringify({
-        ...event,
-        grantId: this.options.grantId,
-        participantId: this.options.participantId,
-        sequence: this.sequence++,
-        sentAt: Date.now()
-      })
-    );
+    const payload = {
+      ...event,
+      grantId: this.options.grantId,
+      participantId: this.options.participantId,
+      sequence: this.sequence++,
+      sentAt: Date.now()
+    } as ControlEvent;
+    if (this.reliable?.readyState === "open") {
+      this.reliable.send(JSON.stringify(payload));
+    } else {
+      this.options.sendRelay("control", payload);
+    }
   }
 
   queuePointer(dx: number, dy: number): void {
@@ -72,11 +79,6 @@ export class StudentRtc {
     if (this.frame !== null) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = null;
-      if (this.pointer?.readyState !== "open") {
-        this.queuedDx = 0;
-        this.queuedDy = 0;
-        return;
-      }
       const payload: ControlEvent = {
         type: "pointer",
         grantId: this.options.grantId,
@@ -88,7 +90,11 @@ export class StudentRtc {
       };
       this.queuedDx = 0;
       this.queuedDy = 0;
-      this.pointer.send(JSON.stringify(payload));
+      if (this.pointer?.readyState === "open") {
+        this.pointer.send(JSON.stringify(payload));
+      } else {
+        this.options.sendRelay("pointer", payload);
+      }
     });
   }
 

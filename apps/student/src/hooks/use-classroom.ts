@@ -4,11 +4,18 @@ import {
   type ApiGrant,
   type ApiParticipant,
   type ApiSession,
+  type ControlEvent,
   type SignalEnvelope
 } from "@access-os/protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { apiBaseUrl, apiFetch, configurationError } from "../lib/api";
+import {
+  apiFetch,
+  configurationError,
+  realtimeBaseUrl,
+  realtimePath,
+  realtimeTransports
+} from "../lib/api";
 import { StudentRtc } from "../lib/student-rtc";
 
 export type StudentStatus =
@@ -88,12 +95,22 @@ export function useClassroom() {
             );
           });
         },
+        sendRelay: (channel: "control" | "pointer", event: ControlEvent) => {
+          if (!socket.current?.connected) return;
+          socket.current.emit("control.input", { channel, event });
+        },
         onConnectionState: (nextState) => {
           if (nextState === "connected") {
             setStatus(controlStateRef.current === "paused" ? "paused" : "granted");
           }
           if (["failed", "disconnected", "closed"].includes(nextState)) {
-            setStatus("disconnected");
+            setStatus(
+              socket.current?.connected
+                ? controlStateRef.current === "paused"
+                  ? "paused"
+                  : "granted"
+                : "disconnected"
+            );
           }
         }
       });
@@ -103,7 +120,7 @@ export function useClassroom() {
           void peer.receiveSignal(envelope.payload).catch(reportError);
         }
       }
-      setStatus("connecting");
+      setStatus(controlStateRef.current === "paused" ? "paused" : "granted");
     },
     [reportError]
   );
@@ -111,12 +128,18 @@ export function useClassroom() {
   const connectRealtime = useCallback(
     (authToken: string, joined: JoinedRoom) => {
       socket.current?.disconnect();
-      const nextSocket = io(apiBaseUrl, {
+      const nextSocket = io(realtimeBaseUrl, {
         auth: { token: authToken },
-        transports: ["websocket", "polling"]
+        path: realtimePath,
+        transports: realtimeTransports
       });
       socket.current = nextSocket;
 
+      nextSocket.on("connect", () => {
+        if (grantRef.current) {
+          setStatus(controlStateRef.current === "paused" ? "paused" : "granted");
+        }
+      });
       nextSocket.on("connect_error", (reason) => reportError(reason));
       nextSocket.on("disconnect", () => {
         if (rtc.current) setStatus("disconnected");
