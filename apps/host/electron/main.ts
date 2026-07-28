@@ -41,6 +41,7 @@ function createDashboard(): void {
     title: "Access OS Professor",
     webPreferences: {
       preload: join(directory, "preload.cjs"),
+      backgroundThrottling: false,
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true
