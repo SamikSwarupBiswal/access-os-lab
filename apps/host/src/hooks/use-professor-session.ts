@@ -535,6 +535,12 @@ export function useProfessorSession() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   const signIn = useCallback(async (name: string, accessCode: string) => {
     setError(null);
     setNotice(null);
